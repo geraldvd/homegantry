@@ -96,6 +96,8 @@ export interface UiConfig {
   icons: IconSource;
   /** The running HomeGantry version, e.g. `0.2.0`, or `unknown`. */
   version: string;
+  /** Present (true) only in demo mode (`HOMEGANTRY_DEMO=true`). */
+  demo?: boolean;
 }
 
 /** `GET /api/kb/coverage` (edit rights). */

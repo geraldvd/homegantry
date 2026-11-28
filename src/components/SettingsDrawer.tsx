@@ -290,6 +290,7 @@ function Toggle({
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
+  // #54: the switch itself is a 44 px wide touch target (the whole row is clickable too).
   return (
     <label className="flex items-center justify-between gap-3 min-h-11 cursor-pointer">
       <span className={hideLabel ? 'sr-only' : 'text-sm text-gray-400'}>{label}</span>
@@ -298,14 +299,14 @@ function Toggle({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative shrink-0 w-10 h-5 rounded-full transition-colors ${
+        className={`relative shrink-0 w-11 h-7 rounded-full transition-colors ${
           checked ? 'bg-accent' : 'bg-surface-600'
         }`}
       >
         <span
           aria-hidden="true"
-          className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-5' : ''
+          className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white transition-transform ${
+            checked ? 'translate-x-4' : ''
           }`}
         />
       </button>

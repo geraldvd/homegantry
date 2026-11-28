@@ -18,5 +18,5 @@ for (const line of info) console.log(`[homegantry] ${line}`);
 
 app.listen(config.port, () => {
   console.log(`[homegantry] listening on http://localhost:${config.port}`);
-  void startWatching().then(startServiceHealthChecks);
+  void startWatching().then(() => startServiceHealthChecks());
 });

@@ -167,7 +167,10 @@ export function createSecurity(options: SecurityOptions = {}) {
       return;
     }
     if (config.readonly) {
-      res.status(403).json({ error: 'read-only mode: editing is disabled' });
+      const error = config.demo
+        ? 'demo mode: editing is disabled'
+        : 'read-only mode: editing is disabled';
+      res.status(403).json({ error });
       return;
     }
     if (!authMethods.token && !authMethods.header) {

@@ -18,6 +18,11 @@ export interface HealthTarget {
 
 type OnChange = (id: string) => void;
 
+/** How one target is checked: an HTTP request, or (demo mode) a fixed result. */
+export type Checker = (target: HealthTarget) => Promise<ServiceHealth>;
+
+const httpChecker: Checker = (target) => checkUrl(target.url);
+
 const MIN_INTERVAL_SECONDS = 5;
 const TLS_ERROR =
   /^(CERT_|UNABLE_TO_|DEPTH_ZERO|SELF_SIGNED|ERR_TLS|ERR_SSL|HOSTNAME_MISMATCH|EPROTO)/;
@@ -116,8 +121,12 @@ function sameResult(a: ServiceHealth | undefined, b: ServiceHealth): boolean {
   return a?.status === b.status && a.reason === b.reason && a.httpStatus === b.httpStatus;
 }
 
-async function checkTarget(target: HealthTarget, onChange?: OnChange): Promise<void> {
-  const health = await checkUrl(target.url);
+async function checkTarget(
+  target: HealthTarget,
+  onChange: OnChange | undefined,
+  check: Checker,
+): Promise<void> {
+  const health = await check(target);
   const previous = results.get(target.id);
   results.set(target.id, health);
   const now = Date.now();
@@ -136,6 +145,7 @@ async function checkTarget(target: HealthTarget, onChange?: OnChange): Promise<v
 export async function runHealthChecks(
   targets: readonly HealthTarget[],
   onChange?: OnChange,
+  check: Checker = httpChecker,
 ): Promise<void> {
   const wanted = new Set(targets.map((t) => t.id));
   for (const id of [...results.keys()]) {
@@ -149,7 +159,7 @@ export async function runHealthChecks(
   const worker = async () => {
     while (next < targets.length) {
       const target = targets[next++]!;
-      await checkTarget(target, onChange);
+      await checkTarget(target, onChange, check);
     }
   };
   const workers = Math.min(Math.max(1, Math.floor(config.healthcheckConcurrency)), targets.length);
@@ -160,13 +170,14 @@ export async function runHealthChecks(
 export function startHealthChecks(
   getTargets: () => readonly HealthTarget[] | Promise<readonly HealthTarget[]>,
   onChange: OnChange,
+  check: Checker = httpChecker,
 ): void {
   stopHealthChecks();
   const tick = async () => {
     if (running) return;
     running = true;
     try {
-      await runHealthChecks(await getTargets(), onChange);
+      await runHealthChecks(await getTargets(), onChange, check);
     } catch {
       // A failed run is retried on the next tick; the error may contain addresses.
       console.error('[health] check run failed');

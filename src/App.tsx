@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { IconSourceProvider } from './context/IconSourceContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import DemoBanner from './components/DemoBanner';
 import Dashboard, { useDashboardView } from './components/Dashboard';
 import AddServiceModal from './components/AddServiceModal';
 import EditServiceModal from './components/EditServiceModal';
@@ -99,6 +100,7 @@ function Shell() {
   return (
     <>
       <div className="min-h-screen flex flex-col overflow-x-clip">
+        <DemoBanner />
         <Header
           search={search}
           searchRef={searchRef}

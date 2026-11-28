@@ -47,7 +47,8 @@ export default function AddServiceModal({ open, onClose }: Props) {
         displayName: name.trim(),
         url: checked.url,
         icon: icon.trim(),
-        category: category.trim() || 'Uncategorized',
+        // #53: empty means no category (grouped under "Other"); no magic string is stored.
+        category: category.trim(),
         description: description.trim(),
         sortOrder: 0,
       });

@@ -24,7 +24,16 @@ and a fake Traefik API that serve a small example lab (see `test/fixtures/`), wi
 state. The fixture backend serves the UI from
 `dist/client`, so either run `npm run dev:client` next to it (UI on port 5173, with hot reload) or run
 `npm run build:client` once first (UI on port 3000). This is a development aid only and is not part of the shipped
-server.
+server. Set `HOMEGANTRY_ADMIN_TOKEN` to try editing.
+
+The example lab lives in `server/demo/` and is the one source for the tests (`test/fixtures/` re-exports it),
+`npm run dev:fixture` and demo mode (`HOMEGANTRY_DEMO=true`, read-only, shipped in the image). Change it there.
+
+### Screenshots
+
+`npm run screenshots -- <demo URL> [<editing URL> <token>]` regenerates the README and docs screenshots in
+`docs/public/` with a local Chromium (set `CHROMIUM` if it is not called `chromium`). Take them from demo mode; the
+settings-drawer shots need a second instance with a token (see the comment at the top of `scripts/screenshots.ts`).
 
 ## Checks
 

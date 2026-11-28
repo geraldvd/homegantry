@@ -10,6 +10,7 @@
     "dev:client": "vite",
     "predev:fixture": "npm run kb:build",
     "dev:fixture": "tsx scripts/dev-fixture.ts",
+    "screenshots": "tsx scripts/screenshots.ts",
     "kb:build": "tsx scripts/kb.ts build",
     "kb:check": "tsx scripts/kb.ts check",
     "kb:refresh-icons": "tsx scripts/kb.ts refresh-icons",

@@ -17,7 +17,14 @@ export default function CategoryCombobox({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputId = useId();
 
-  const categories = [...new Set(services.map((s) => s.category).filter(Boolean))].sort();
+  // #53: the old "Uncategorized" placeholder (still stored by older versions) is no suggestion.
+  const categories = [
+    ...new Set(
+      services
+        .map((s) => s.category.trim())
+        .filter((c) => c !== '' && c.toLowerCase() !== 'uncategorized'),
+    ),
+  ].sort();
   const filtered = value.trim()
     ? categories.filter((c) => c.toLowerCase().includes(value.toLowerCase()))
     : categories;

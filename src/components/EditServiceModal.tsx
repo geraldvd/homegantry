@@ -111,7 +111,8 @@ export default function EditServiceModal({ service, onClose }: Props) {
           url: urlField ?? undefined,
           // Unchanged stays unsent: with icons off the API hides a stored icon URL as "".
           icon: icon.trim() === service.icon ? undefined : icon.trim(),
-          category: category.trim() || 'Uncategorized',
+          // #53: empty means no category (grouped under "Other").
+          category: category.trim(),
           description: description.trim(),
           healthcheck: healthcheckChange,
         });

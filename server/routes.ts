@@ -18,11 +18,13 @@ import {
   usesLocalhostFallback,
 } from './docker.js';
 import { config } from './config.js';
+import { demoHealthCheck } from './demo/health.js';
 import {
   forgetHealth,
   getHealth,
   runHealthChecks,
   startHealthChecks,
+  type Checker,
   type HealthTarget,
 } from './health.js';
 import { safeHttpUrl } from './urls.js';
@@ -119,14 +121,21 @@ function announceHealth(id: string): void {
   if (svc) dockerEvents.emit('service_updated', svc);
 }
 
+/** Demo mode shows fixed results and never sends a request (server/demo/health.ts). */
+const checker: Checker | undefined = config.demo ? demoHealthCheck : undefined;
+const checksEnabled = config.demo || config.healthcheck;
+
 /** Run one round of health checks now. */
 export async function checkServicesNow(): Promise<void> {
-  if (config.healthcheck) await runHealthChecks(healthTargets(), announceHealth);
+  if (checksEnabled) await runHealthChecks(healthTargets(), announceHealth, checker);
 }
 
-/** Start the periodic health checks (unless HOMEGANTRY_HEALTHCHECK=false). */
-export function startServiceHealthChecks(): void {
-  if (config.healthcheck) startHealthChecks(healthTargets, announceHealth);
+/**
+ * Start the periodic health checks (unless HOMEGANTRY_HEALTHCHECK=false). `check` replaces the
+ * HTTP request (`npm run dev:fixture` points it at a local fake server).
+ */
+export function startServiceHealthChecks(check: Checker | undefined = checker): void {
+  if (checksEnabled) startHealthChecks(healthTargets, announceHealth, check);
 }
 
 // ---- Service routes ----

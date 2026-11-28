@@ -1,8 +1,12 @@
 /**
  * Development aid: run the HomeGantry backend against a fake Docker client and a fake Traefik API
- * that serve the example lab from test/fixtures/. Health checks hit a local fake server, so every
- * badge state is visible. No Docker socket is needed, nothing is written to ./data (a temporary
- * data directory is used) and no request leaves this machine, apart from the browser loading icons.
+ * that serve the example lab from server/demo/ (the same data as the tests and demo mode). Health
+ * checks hit a local fake server, so every badge state is visible and the real health-check code
+ * runs. No Docker socket is needed, nothing is written to ./data (a temporary data directory is
+ * used) and no request leaves this machine, apart from the browser loading icons.
+ *
+ * Unlike demo mode (`HOMEGANTRY_DEMO=true`, read-only) editing works here when
+ * HOMEGANTRY_ADMIN_TOKEN is set, and the real Traefik client and health checks are exercised.
  *
  * Not part of the shipped server: it lives outside server/ and is never built into dist/.
  *
@@ -20,23 +24,36 @@ import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { PassThrough } from 'node:stream';
+// Type only (erased): the server modules are imported below, after the environment is set.
+import type { Checker } from '../server/health.js';
 
-const { startFakeTraefik } = await import('../test/fixtures/traefik.js');
-const traefik = await startFakeTraefik();
+const { demoTraefik, startFakeTraefik } = await import('../test/fixtures/traefik.js');
+const { demoContainers } = await import('../server/demo/containers.js');
+const { demoManualServices } = await import('../server/demo/manual.js');
+const { exampleHealthState } = await import('../server/demo/health.js');
+const traefik = await startFakeTraefik(demoTraefik);
 
-process.env.HOMEGANTRY_DATA_DIR ??= fs.mkdtempSync(path.join(os.tmpdir(), 'homegantry-fixture-'));
+if (!process.env.HOMEGANTRY_DATA_DIR) {
+  // A fresh data directory with the example lab's manual services.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'homegantry-fixture-'));
+  fs.writeFileSync(
+    path.join(dir, 'manual-services.json'),
+    JSON.stringify(demoManualServices, null, 2),
+  );
+  process.env.HOMEGANTRY_DATA_DIR = dir;
+}
 process.env.HOMEGANTRY_HOST ??= '192.168.1.100';
+process.env.HOMEGANTRY_SHOW_STOPPED ??= 'true';
 process.env.HOMEGANTRY_TRAEFIK_API_URL ??= traefik.url;
 process.env.HOMEGANTRY_HEALTHCHECK_TIMEOUT ??= '1';
 
 // Import after the environment is set: config and storage read it at import time.
 const { config } = await import('../server/config.js');
 const { createApp } = await import('../server/app.js');
-const { dockerEvents, getServices, setDockerClient, startWatching } =
-  await import('../server/docker.js');
-const { runHealthChecks } = await import('../server/health.js');
-const { exampleLab, knowledgeBaseExamples } = await import('../test/fixtures/containers.js');
+const { setDockerClient, startWatching } = await import('../server/docker.js');
+const { demoDockerClient } = await import('../server/demo/docker.js');
+const { startServiceHealthChecks } = await import('../server/routes.js');
+const { checkUrl } = await import('../server/health.js');
 
 // ---- fake backends for the health checks ----
 
@@ -90,38 +107,27 @@ const httpPort = await listen(http.createServer(handler));
 const tlsPort = await startSelfSigned();
 const local = (route: string) => `http://127.0.0.1:${httpPort}${route}`;
 
-/** One example of every health state. Services not listed here are up. */
-const healthExamples: Record<string, string> = {
-  'id-radarr': local('/status/401'),
-  'id-nextcloud': local('/status/503'),
-  'id-prowlarr': local('/hang'),
-  'traefik-nas-file': 'http://127.0.0.1:1/',
-  ...(tlsPort ? { 'traefik-proxmox-file': `https://127.0.0.1:${tlsPort}/` } : {}),
+/** Where each example health state (server/demo/health.ts) is produced. */
+const stateUrls = {
+  up: local('/status/200'),
+  'http-401': local('/status/401'),
+  'http-503': local('/status/503'),
+  timeout: local('/hang'),
+  unreachable: 'http://127.0.0.1:1/',
+  tls: tlsPort ? `https://127.0.0.1:${tlsPort}/` : local('/status/200'),
 };
 
-async function checkFixtureHealth() {
-  const targets = getServices()
-    .filter((s) => !s.hidden)
-    .map((s) => ({ id: s.id, url: healthExamples[s.id] ?? local('/status/200') }));
-  await runHealthChecks(targets, (id) => {
-    const svc = getServices().find((s) => s.id === id);
-    if (svc) dockerEvents.emit('service_updated', svc);
-  });
-}
+/** The real HTTP check, pointed at the local fake server instead of the service's own URL. */
+const fixtureChecker: Checker = (target) =>
+  checkUrl(stateUrls[exampleHealthState(target.id)] ?? stateUrls.up);
 
 // ---- app ----
 
-setDockerClient({
-  listContainers: async () => [...exampleLab, ...knowledgeBaseExamples],
-  getEvents: async () => new PassThrough(),
-} as unknown as Parameters<typeof setDockerClient>[0]);
+setDockerClient(demoDockerClient(demoContainers));
 
 const app = createApp(path.resolve('dist/client'));
 app.listen(config.port, () => {
   console.log(`[homegantry] fixture backend on http://localhost:${config.port}`);
   console.log(`[homegantry] data dir: ${config.dataDir}`);
-  void startWatching().then(async () => {
-    await checkFixtureHealth();
-    setInterval(() => void checkFixtureHealth(), 30_000);
-  });
+  void startWatching().then(() => startServiceHealthChecks(fixtureChecker));
 });

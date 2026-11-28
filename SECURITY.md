@@ -9,8 +9,9 @@ HomeGantry is pre-1.0. Only the latest release (and `main`) receive security fix
 HomeGantry is read-only by default. Edits require an admin token (`HOMEGANTRY_ADMIN_TOKEN`) or a forward-auth header
 from a trusted proxy (`HOMEGANTRY_AUTH_HEADER` + `HOMEGANTRY_TRUSTED_PROXIES`); `HOMEGANTRY_READONLY=true` disables
 them entirely. The API returns an allow-list of fields only (no env vars, mounts or secret-looking labels), and
-HomeGantry never controls containers. See [docs/guide/security.md](docs/guide/security.md) for the threat model, a
-read-only Docker socket proxy setup and reverse-proxy examples.
+HomeGantry never controls containers. Demo mode (`HOMEGANTRY_DEMO=true`) never contacts Docker, Traefik or any
+service and refuses every edit. See the [security model](docs/guide/security.md) for the threat model (who can read,
+who can edit), a read-only Docker socket proxy setup, reverse-proxy examples and demo mode.
 
 ## Reporting a vulnerability
 

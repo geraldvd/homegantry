@@ -57,7 +57,7 @@ settings, so every viewer sees the same grouping):
 
 | Group by               | Groups                                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------------------------- |
-| **Category** (default) | The service category. Empty, `Other` and `Uncategorized` go to **Other**.                      |
+| **Category** (default) | The service category. Empty (the default for manual services) and `Other` go to **Other**.     |
 | **Stack**              | The Docker Compose project (its display name if you set one). Services without a stack: Other. |
 | **Host**               | The host name of the service URL, without port. Services without a link: **Other**.            |
 

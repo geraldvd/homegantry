@@ -33,6 +33,12 @@ Access at `http://your-server-ip:3000`.
 
 See the [Reverse Proxy](/guide/reverse-proxy) guide for Traefik-specific configuration.
 
+## Public demo
+
+To show HomeGantry without a real lab, run it in [demo mode](/guide/demo) (`HOMEGANTRY_DEMO=true`): no socket, no
+volumes, always read-only. `examples/compose.demo.yaml` starts it with one command and a locked-down container; the
+[demo guide](/guide/demo#hosting-a-public-demo) shows how to put it behind a reverse proxy.
+
 ## Which image tag
 
 Images are multi-arch (`linux/amd64` and `linux/arm64`). Pin a minor version, e.g.
