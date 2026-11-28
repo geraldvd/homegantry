@@ -18,7 +18,7 @@ only for exceptions. Read-only by default, one small container.
 
 <sub>Screenshots from demo mode: a made-up lab with `example.com` hosts.</sub>
 
-> **Status: pre-1.0** (first release 0.2.0). Expect breaking changes between minor versions; see the
+> **Status: pre-1.0** (latest release 0.3.0). Expect breaking changes between minor versions; see the
 > [CHANGELOG](CHANGELOG.md).
 
 ## Try it in 60 seconds
@@ -26,10 +26,10 @@ only for exceptions. Read-only by default, one small container.
 **Just look** — the demo needs no Docker socket and changes nothing:
 
 ```bash
-docker run --rm -p 3000:3000 -e HOMEGANTRY_DEMO=true ghcr.io/geraldvd/homegantry:main
+docker run --rm -p 3000:3000 -e HOMEGANTRY_DEMO=true ghcr.io/geraldvd/homegantry:latest
 ```
 
-Open [http://localhost:3000](http://localhost:3000). (Demo mode is new; after the next release use `:latest`.)
+Open [http://localhost:3000](http://localhost:3000).
 _Public demo: coming soon._
 
 **On your own lab** — save as `compose.yaml` and run `docker compose up -d`:
@@ -37,7 +37,7 @@ _Public demo: coming soon._
 ```yaml
 services:
   homegantry:
-    image: ghcr.io/geraldvd/homegantry:0.2
+    image: ghcr.io/geraldvd/homegantry:0.3
     ports:
       - '3000:3000'
     volumes:
@@ -132,8 +132,8 @@ All options: [configuration reference](docs/guide/configuration.md).
 
 | Tag                    | What it is                                                                     |
 | ---------------------- | ------------------------------------------------------------------------------ |
-| `0.2` (recommended)    | The newest `0.2.x` release: fixes, no breaking changes. Pin this one.          |
-| `0.2.0`                | Exactly that release.                                                          |
+| `0.3` (recommended)    | The newest `0.3.x` release: fixes, no breaking changes. Pin this one.          |
+| `0.3.0`                | Exactly that release.                                                          |
 | `latest`               | The newest release. Moves only on a release, never on a plain merge to `main`. |
 | `main`, `sha-<commit>` | Development builds of `main`. Not for production.                              |
 

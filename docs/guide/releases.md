@@ -11,8 +11,8 @@ Images are published to the GitHub Container Registry as `ghcr.io/geraldvd/homeg
 
 | Tag              | Moves when                      | Use it for                                          |
 | ---------------- | ------------------------------- | --------------------------------------------------- |
-| `0.2`            | a `0.2.x` patch release         | **Recommended.** Fixes without breaking changes.    |
-| `0.2.0`          | never                           | An exact, reproducible version.                     |
+| `0.3`            | a `0.3.x` patch release         | **Recommended.** Fixes without breaking changes.    |
+| `0.3.0`          | never                           | An exact, reproducible version.                     |
 | `latest`         | every release (not every merge) | Always the newest release, including breaking ones. |
 | `main`           | every merge to `main`           | Trying unreleased changes. Not for production.      |
 | `sha-<commit>`   | never                           | One exact build of `main`.                          |
@@ -23,14 +23,14 @@ Pin a minor version in your compose file:
 ```yaml
 services:
   homegantry:
-    image: ghcr.io/geraldvd/homegantry:0.2
+    image: ghcr.io/geraldvd/homegantry:0.3
 ```
 
 The running version is shown in the dashboard footer (it links to the release notes) and in `GET /api/health`:
 
 ```bash
 curl -s http://localhost:3000/api/health
-# {"status":"ok","docker":"connected","version":"0.2.0"}
+# {"status":"ok","docker":"connected","version":"0.3.0"}
 ```
 
 ## What changed
@@ -42,7 +42,7 @@ curl -s http://localhost:3000/api/health
 ## Upgrading
 
 ```bash
-# 1. Point the image at the new version (or keep 0.2 / latest)
+# 1. Point the image at the new version (or keep 0.3 / latest)
 #    image: ghcr.io/geraldvd/homegantry:0.3
 # 2. Pull and recreate the container
 docker compose pull homegantry
@@ -63,9 +63,9 @@ high finding) and comes with a software bill of materials (SBOM):
   image was built) are attached to the image in the registry. Read them with Docker Buildx:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/geraldvd/homegantry:0.2.0 \
+docker buildx imagetools inspect ghcr.io/geraldvd/homegantry:0.3.0 \
   --format '{{ json (index .SBOM "linux/amd64").SPDX }}'
-docker buildx imagetools inspect ghcr.io/geraldvd/homegantry:0.2.0 \
+docker buildx imagetools inspect ghcr.io/geraldvd/homegantry:0.3.0 \
   --format '{{ json (index .Provenance "linux/amd64").SLSA }}'
 ```
 
