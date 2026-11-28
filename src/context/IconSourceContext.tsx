@@ -6,12 +6,14 @@ interface UiConfigState {
   icons: IconSource;
   /** `null` until the server has answered. */
   version: string | null;
+  /** Demo mode (`HOMEGANTRY_DEMO=true`): shows the demo banner. */
+  demo: boolean;
 }
 
 // Off until the server has answered: with HOMEGANTRY_ICON_SOURCE=off no request may ever leave.
-const INITIAL: UiConfigState = { icons: { mode: 'off' }, version: null };
+const INITIAL: UiConfigState = { icons: { mode: 'off' }, version: null, demo: false };
 
-/** Holds `GET /api/ui-config`: the icon source and the server version. */
+/** Holds `GET /api/ui-config`: the icon source, the server version and demo mode. */
 const UiConfigContext = createContext<UiConfigState>(INITIAL);
 
 export function IconSourceProvider({ children }: { children: React.ReactNode }) {
@@ -22,7 +24,11 @@ export function IconSourceProvider({ children }: { children: React.ReactNode }) 
     getUiConfig()
       .then((c) => {
         if (active) {
-          setConfig({ icons: c.icons, version: typeof c.version === 'string' ? c.version : null });
+          setConfig({
+            icons: c.icons,
+            version: typeof c.version === 'string' ? c.version : null,
+            demo: c.demo === true,
+          });
         }
       })
       .catch(() => {
@@ -43,4 +49,9 @@ export function useIconSource(): IconSource {
 /** The server version, or `null` until known. */
 export function useServerVersion(): string | null {
   return useContext(UiConfigContext).version;
+}
+
+/** True when the server runs in demo mode. */
+export function useDemoMode(): boolean {
+  return useContext(UiConfigContext).demo;
 }

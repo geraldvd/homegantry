@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { useSettings } from '../context/ServiceContext';
 import { readOnlyHint, useAuth } from '../context/AuthContext';
+import { useDemoMode } from '../context/IconSourceContext';
 
 interface Props {
   search: string;
@@ -31,6 +32,7 @@ export default function Header({
 }: Props) {
   const { settings } = useSettings();
   const auth = useAuth();
+  const demo = useDemoMode();
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
@@ -102,7 +104,7 @@ export default function Header({
           {!auth.canEdit && (
             <>
               <span
-                title={readOnlyHint(auth)}
+                title={readOnlyHint(auth, demo)}
                 className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full border border-surface-600/60 text-xs text-gray-400 whitespace-nowrap"
               >
                 <svg
