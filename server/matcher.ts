@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { findByAlias, findByImage, findByRouteName } from './knowledge-base.js';
 import type { ContainerInfo, KnownService, Service, ServiceOverride } from './types.js';
+import { tcpCheckPort, webPort } from './ports.js';
 import { overridesStore, resolveOverride } from './storage.js';
 import { parseRule } from './traefik-rule.js';
 import type { TraefikRoute } from './traefik.js';
@@ -59,7 +60,7 @@ function extractTraefikUrl(labels: Record<string, string>): string | undefined {
 
 // ---- URL resolution with priority cascade ----
 
-function resolveUrl(input: MatchInput, route?: TraefikRoute): string {
+function resolveUrl(input: MatchInput, route?: TraefikRoute, known?: KnownService): string {
   // 1. homegantry.url label (explicit)
   const hgUrl = getLabel(input.labels, 'homegantry.url');
   if (hgUrl) return hgUrl;
@@ -77,12 +78,10 @@ function resolveUrl(input: MatchInput, route?: TraefikRoute): string {
   const traefikUrl = extractTraefikUrl(input.labels);
   if (traefikUrl) return traefikUrl;
 
-  // 5. localhost + public port fallback
-  const host = config.host || 'localhost';
-  if (input.ports.length > 0) {
-    const publicPort = input.ports[0]!.public;
-    if (publicPort) return `http://${host}:${publicPort}`;
-  }
+  // 5. HOMEGANTRY_HOST (or localhost) + the first published web port. #49: UDP ports, known
+  // non-HTTP ports and services without a web UI (`protocol` in the knowledge base) get none.
+  const port = webPort(input.ports, known);
+  if (port) return `http://${config.host || 'localhost'}:${port}`;
 
   // 6. No URL available
   return '#';
@@ -93,8 +92,7 @@ function resolveUrl(input: MatchInput, route?: TraefikRoute): string {
  * browser on the Docker host; from inside the HomeGantry container it points at HomeGantry itself.
  */
 export function isLocalhostFallback(input: MatchInput, url: string): boolean {
-  const port = input.ports[0]?.public;
-  return !config.host && port !== undefined && url === `http://localhost:${port}`;
+  return !config.host && input.ports.some((p) => url === `http://localhost:${p.public}`);
 }
 
 // ---- main matching function ----
@@ -168,9 +166,6 @@ export function matchContainer(input: MatchInput, route?: TraefikRoute): Service
   let category = 'Other';
   let description = '';
 
-  // Resolve URL via priority cascade
-  let url = resolveUrl(input, route);
-
   // Priority 1: HomeGantry labels (name, icon, category, description — URL handled by resolveUrl)
   const hgName = getLabel(input.labels, 'homegantry.name');
   const hgIcon = getLabel(input.labels, 'homegantry.icon');
@@ -226,6 +221,9 @@ export function matchContainer(input: MatchInput, route?: TraefikRoute): Service
     }
   }
 
+  // Resolve URL via priority cascade
+  let url = resolveUrl(input, route, matched);
+
   // Don't expand icon slugs to full URLs — store the slug,
   // let the frontend handle CDN URL construction (fixes double-CDN bug)
 
@@ -246,6 +244,8 @@ export function matchContainer(input: MatchInput, route?: TraefikRoute): Service
   }
 
   const status = input.state === 'running' ? 'running' : 'stopped';
+  // #49: no link, but a non-HTTP TCP port: check that it accepts connections instead.
+  const tcpPort = url === '#' ? tcpCheckPort(input.ports, matched) : undefined;
 
   return {
     id: input.id,
@@ -262,5 +262,6 @@ export function matchContainer(input: MatchInput, route?: TraefikRoute): Service
     sortOrder: override?.sortOrder ?? 0,
     ...(route ? { exposure: route.exposure, exposureSource: route.exposureSource } : {}),
     ...(healthcheckDisabled(input.labels, override) ? { healthcheckDisabled: true } : {}),
+    ...(tcpPort ? { tcpPort } : {}),
   };
 }

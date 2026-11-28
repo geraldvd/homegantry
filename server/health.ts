@@ -7,6 +7,7 @@
  */
 import http from 'node:http';
 import https from 'node:https';
+import net from 'node:net';
 import { config } from './config.js';
 import type { ServiceHealth } from './types.js';
 import { redactUrl, safeHttpUrl } from './urls.js';
@@ -21,7 +22,8 @@ type OnChange = (id: string) => void;
 /** How one target is checked: an HTTP request, or (demo mode) a fixed result. */
 export type Checker = (target: HealthTarget) => Promise<ServiceHealth>;
 
-const httpChecker: Checker = (target) => checkUrl(target.url);
+const httpChecker: Checker = (target) =>
+  target.url.startsWith('tcp://') ? checkTcp(target.url) : checkUrl(target.url);
 
 const MIN_INTERVAL_SECONDS = 5;
 const TLS_ERROR =
@@ -107,6 +109,46 @@ export async function checkUrl(url: string): Promise<ServiceHealth> {
   return head.health;
 }
 
+/**
+ * #49: check a non-HTTP port (`tcp://host:port`) by opening a TCP connection and closing it
+ * again. Nothing is sent. Never rejects.
+ */
+export function checkTcp(url: string): Promise<ServiceHealth> {
+  const checkedAt = new Date().toISOString();
+  let target: URL;
+  try {
+    target = new URL(url);
+  } catch {
+    return Promise.resolve({ status: 'unknown', checkedAt, check: 'tcp' });
+  }
+  const host = target.hostname.replace(/^\[(.*)\]$/, '$1');
+  const port = Number(target.port);
+  if (target.protocol !== 'tcp:' || !host || !Number.isInteger(port) || port < 1) {
+    return Promise.resolve({ status: 'unknown', checkedAt, check: 'tcp' });
+  }
+  return new Promise((resolve) => {
+    const socket = net.connect({ host, port });
+    const finish = (health: ServiceHealth) => {
+      clearTimeout(timeout);
+      socket.destroy();
+      resolve(health);
+    };
+    const timeout = setTimeout(
+      () => finish({ status: 'down', checkedAt, reason: 'timeout', check: 'tcp' }),
+      Math.max(config.healthcheckTimeout, 0.01) * 1000,
+    );
+    socket.once('connect', () => finish({ status: 'up', checkedAt, check: 'tcp' }));
+    socket.once('error', () =>
+      finish({ status: 'down', checkedAt, reason: 'unreachable', check: 'tcp' }),
+    );
+  });
+}
+
+/** Form of a target that is safe to log. */
+function logTarget(url: string): string {
+  return url.startsWith('tcp://') ? url : redactUrl(url);
+}
+
 export function getHealth(id: string): ServiceHealth | undefined {
   return results.get(id);
 }
@@ -135,7 +177,7 @@ async function checkTarget(
     if (last !== undefined && now - last < HEALTH_REFRESH_MS) return;
   } else if (health.status !== 'up') {
     const detail = health.httpStatus ? `${health.reason} ${health.httpStatus}` : health.reason;
-    console.warn(`[health] ${redactUrl(target.url)} is ${health.status} (${detail})`);
+    console.warn(`[health] ${logTarget(target.url)} is ${health.status} (${detail})`);
   }
   announced.set(target.id, now);
   onChange?.(target.id);

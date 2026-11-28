@@ -19,6 +19,8 @@ export interface ServiceHealth {
   checkedAt: string;
   reason?: 'timeout' | 'tls' | 'unreachable' | 'http';
   httpStatus?: number;
+  /** `tcp`: a TCP port check for a service without a web UI (#49). */
+  check?: 'tcp';
 }
 
 export interface Service {

@@ -1,6 +1,8 @@
 export interface PortMapping {
   private: number;
   public: number;
+  /** Set for UDP ports only (internal: the API returns `private` and `public`). */
+  protocol?: 'udp';
 }
 
 export interface ContainerInfo {
@@ -34,6 +36,11 @@ export interface Service {
   health?: ServiceHealth;
   /** Health checks are off for this service (label, override or manual setting). */
   healthcheckDisabled?: boolean;
+  /**
+   * Internal (#49): the service has no link, and this published non-HTTP port is checked with a
+   * TCP connect instead. Not part of the API.
+   */
+  tcpPort?: number;
 }
 
 export interface ServiceHealth {
@@ -42,6 +49,8 @@ export interface ServiceHealth {
   checkedAt: string;
   reason?: 'timeout' | 'tls' | 'unreachable' | 'http';
   httpStatus?: number;
+  /** `tcp` for a TCP connect check (#49); absent for an HTTP check. */
+  check?: 'tcp';
 }
 
 export interface ServiceOverride {

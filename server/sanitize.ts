@@ -107,6 +107,7 @@ function publicHealth(h: ServiceHealth): ServiceHealth {
     checkedAt: h.checkedAt,
     reason: h.reason,
     httpStatus: h.httpStatus,
+    check: h.check === 'tcp' ? 'tcp' : undefined,
   });
 }
 

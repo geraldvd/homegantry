@@ -20,7 +20,7 @@ export function container(opts: {
   labels?: Record<string, string>;
   project?: string | null;
   service?: string;
-  ports?: Array<{ PrivatePort: number; PublicPort?: number }>;
+  ports?: Array<{ PrivatePort: number; PublicPort?: number; Type?: 'tcp' | 'udp' }>;
 }): Dockerode.ContainerInfo {
   const labels: Record<string, string> = { ...(opts.labels ?? {}) };
   if (opts.project !== null) {

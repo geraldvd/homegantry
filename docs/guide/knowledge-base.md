@@ -47,6 +47,7 @@ aliases:
 | `category`       | yes      | Reuse an existing category where possible                                                                |
 | `icon`           | no       | Slug from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons); without it, a letter avatar |
 | `defaultPort`    | no       | Default web UI port                                                                                      |
+| `protocol`       | no       | `tcp` or `udp` for a service without a web UI (mail relay, TURN): no port link and no HTTP check         |
 | `patterns`       | \*       | Image repositories, without tag or digest                                                                |
 | `aliases`        | \*       | Compose service / container names. Case, `-`, `_` and `.` are ignored                                    |
 | `traefik`        | \*       | Traefik router/service names, for services that do not run in Docker (Proxmox, a NAS, a router)          |
@@ -99,6 +100,9 @@ source is skipped.
 - **`homepage.*` labels need `HOMEGANTRY_HOMEPAGE_COMPAT=true`** (the default).
 - **Traefik** means the Traefik API when it is configured, then the router rules in the container's labels. Without
   `HOMEGANTRY_HOST`, the port link uses `localhost`.
+- **The port link** uses the first published TCP port that is not a well-known non-HTTP port (SMTP, TURN, MQTT,
+  databases, ...; see [Health checks](/guide/health-checks#services-without-a-web-ui)). UDP ports and entries with
+  `protocol` never get a port link. A URL label, an override or Traefik always does.
 
 A knowledge-base entry is looked up by compose service name, then container name, then image. Services without a
 container are looked up by Traefik router name, then service name.
