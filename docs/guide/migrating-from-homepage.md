@@ -99,7 +99,7 @@ services:
       - HOMEPAGE_ALLOWED_HOSTS=192.168.1.100:3000
 
   homegantry:
-    image: ghcr.io/geraldvd/homegantry:0.2
+    image: ghcr.io/geraldvd/homegantry:0.3
     ports:
       - '3001:3000'
     volumes:

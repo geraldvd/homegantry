@@ -20,8 +20,7 @@ curl -O https://raw.githubusercontent.com/geraldvd/homegantry/main/examples/comp
 docker compose -f compose.demo.yaml up -d
 ```
 
-Then open [http://localhost:3000](http://localhost:3000). Demo mode is in releases after 0.2.0; until the next
-release is out, use the `main` tag.
+Then open [http://localhost:3000](http://localhost:3000). Demo mode is in every release from 0.3.0.
 
 From a clone of the repository, `npm run build && HOMEGANTRY_DEMO=true npm start` does the same.
 
@@ -80,6 +79,6 @@ The demo has nothing to protect, but it is still a web server on the internet:
 
 - **Read-only is enforced by HomeGantry itself**, so the proxy does not need to block `PUT`/`POST`/`PATCH`/`DELETE`;
   doing so anyway (for example with a method allow-list) does no harm.
-- **Pin a version** (`0.3`, once released) if the demo should only change when you choose.
+- **Pin a version** (`0.3`) if the demo should only change when you choose.
 
 See the [security model](/guide/security#demo-mode) for what demo mode guarantees.

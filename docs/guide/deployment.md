@@ -42,7 +42,7 @@ volumes, always read-only. `examples/compose.demo.yaml` starts it with one comma
 ## Which image tag
 
 Images are multi-arch (`linux/amd64` and `linux/arm64`). Pin a minor version, e.g.
-`ghcr.io/geraldvd/homegantry:0.2`: it gets fixes but no breaking changes. `latest` follows releases (not every merge
+`ghcr.io/geraldvd/homegantry:0.3`: it gets fixes but no breaking changes. `latest` follows releases (not every merge
 to `main`), so before 1.0 it can jump to a version with breaking changes. `main` is the development build. All tags:
 [Releases and upgrading](/guide/releases#image-tags).
 

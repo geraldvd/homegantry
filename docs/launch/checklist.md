@@ -8,9 +8,8 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
 
 ## 1. Before announcing anything
 
-- [ ] **Release with demo mode.** Merge the release-please PR after M6 so `latest`/`0.3` contain `HOMEGANTRY_DEMO`
-      (the README quick start uses `:main` for the demo until then; switch it to `:latest` or `:0.3` afterwards,
-      together with `examples/compose.demo.yaml` and `docs/guide/demo.md`).
+- [x] **Release with demo mode.** 0.3.0 (2026-11-28) contains `HOMEGANTRY_DEMO`; the README, `docs/guide/demo.md`
+      and `examples/compose.demo.yaml` use `:latest` for the demo.
 - [ ] **Release notes current:** the GitHub release for that version shows the changelog and the two SBOM files
       (`gh release view vX.Y.Z -R geraldvd/homegantry`).
 - [x] **Docs readable by the public.** Published on GitHub Pages at <https://geraldvd.github.io/homegantry/>
