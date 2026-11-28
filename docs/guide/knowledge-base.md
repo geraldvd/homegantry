@@ -47,6 +47,7 @@ aliases:
 | `category`       | yes      | Reuse an existing category where possible                                                                |
 | `icon`           | no       | Slug from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons); without it, a letter avatar |
 | `defaultPort`    | no       | Default web UI port                                                                                      |
+| `protocol`       | no       | `tcp` or `udp` for a service without a web UI (mail relay, TURN): no port link and no HTTP check         |
 | `patterns`       | \*       | Image repositories, without tag or digest                                                                |
 | `aliases`        | \*       | Compose service / container names. Case, `-`, `_` and `.` are ignored                                    |
 | `traefik`        | \*       | Traefik router/service names, for services that do not run in Docker (Proxmox, a NAS, a router)          |
@@ -63,17 +64,30 @@ entry already uses. CI runs the same check.
 
 A pattern names a whole repository. Registry, tag and digest are handled for you:
 
-| Pattern               | Matches                                                      | Does not match                       |
-| --------------------- | ------------------------------------------------------------ | ------------------------------------ |
-| `redis`               | `redis:7`, `docker.io/library/redis`, `bitnami/redis`        | `redis-exporter`, `example/redis-db` |
-| `linuxserver/sonarr`  | `lscr.io/linuxserver/sonarr:4`, `ghcr.io/linuxserver/sonarr` | `example/sonarr`                     |
-| `ghcr.io/example/app` | `ghcr.io/example/app:1`                                      | `quay.io/example/app`, `example/app` |
-| `example/app-*`       | `example/app-web`, `ghcr.io/example/app-worker:1`            | `example/app`, `example/app/nested`  |
+| Pattern               | Matches                                                            | Does not match                       |
+| --------------------- | ------------------------------------------------------------------ | ------------------------------------ |
+| Pattern               | Matches                                                            | Does not match                       |
+| --------------------- | ---------------------------------------------------------------    | ------------------------------------ |
+| `redis`               | `redis:7`, `docker.io/library/redis`, `bitnami/redis`              | `redis-exporter`, `example/redis-db` |
+| `redis` (variant)     | `ghcr.io/example/aio-redis`, `example/docker-redis`                | `aio-redis`, `example/my-app-redis`  |
+| `linuxserver/sonarr`  | `lscr.io/linuxserver/sonarr:4`, `ghcr.io/linuxserver/sonarr`       | `example/sonarr`                     |
+| `example/app`         | `ghcr.io/example-releases/app`, `example-hq/app`, `exampleinc/app` | `other/app`, `examples/app`          |
+| `ghcr.io/example/app` | `ghcr.io/example/app:1`                                            | `quay.io/example/app`, `example/app` |
+| `example/app-*`       | `example/app-web`, `ghcr.io/example/app-worker:1`                  | `example/app`, `example/app/nested`  |
 
 - Without a registry, a pattern matches on any registry and below any namespace or mirror prefix.
 - With a registry, it matches only that registry.
+- **Vendor variants:** the organisation may be spelled differently, as long as the image name is the same:
+  separators are ignored, and one suffix such as `-releases`, `-app`, `-io`, `-hq`, `-org`, `inc` or `-labs` may be
+  added or left out (`nextcloud-releases/all-in-one` matches `nextcloud/all-in-one`).
+- **Bundle prefix:** a one-segment (library) pattern also matches the image name behind a one-word prefix, below a
+  namespace (`nextcloud-releases/aio-postgresql` matches `postgresql`). This only applies to `infrastructure: true`
+  entries (databases, caches): for an app, `<word>-<name>` is usually another product (`bitnami/schema-registry` is
+  not the Docker Registry, `webdevops/php-nginx` is not Nginx). A suffix never matches: `redis-exporter` is a
+  different tool.
 - `*` is an explicit glob and stays within one path segment.
-- If several entries match, the most specific pattern wins: a literal before a glob, then the longest.
+- If several entries match, the most specific pattern wins: an exact repository, then a variant, then a glob; among
+  those the longest pattern.
 
 ### Order of precedence
 
@@ -99,6 +113,9 @@ source is skipped.
 - **`homepage.*` labels need `HOMEGANTRY_HOMEPAGE_COMPAT=true`** (the default).
 - **Traefik** means the Traefik API when it is configured, then the router rules in the container's labels. Without
   `HOMEGANTRY_HOST`, the port link uses `localhost`.
+- **The port link** uses the first published TCP port that is not a well-known non-HTTP port (SMTP, TURN, MQTT,
+  databases, ...; see [Health checks](/guide/health-checks#services-without-a-web-ui)). UDP ports and entries with
+  `protocol` never get a port link. A URL label, an override or Traefik always does.
 
 A knowledge-base entry is looked up by compose service name, then container name, then image. Services without a
 container are looked up by Traefik router name, then service name.

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { imageMatches } from './image-ref.js';
+import { imageMatchQuality } from './image-ref.js';
 import type { KnownService } from './types.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -39,13 +39,24 @@ export function findByRouteName(name: string): KnownService | undefined {
   );
 }
 
-/** The entry with the most specific matching pattern: literal before glob, then longest. */
+const QUALITY_SCORE = { exact: 2000, variant: 1000, glob: 0 } as const;
+
+/**
+ * The entry with the most specific matching pattern: an exact repository before a variant
+ * (vendor organisation, bundle prefix) before a glob, then the longest pattern.
+ *
+ * The bundle prefix (`aio-redis` is Redis) only applies to infrastructure entries: a bundled
+ * database or cache keeps its name, but `<word>-<app>` is usually another product
+ * (`schema-registry`, `php-nginx`).
+ */
 export function findByImage(image: string): KnownService | undefined {
   let best: { entry: KnownService; score: number } | undefined;
   for (const entry of knownServices) {
+    const bundlePrefix = entry.infrastructure === true;
     for (const pattern of entry.patterns) {
-      if (!imageMatches(pattern, image)) continue;
-      const score = (pattern.includes('*') ? 0 : 1000) + pattern.length;
+      const quality = imageMatchQuality(pattern, image, { bundlePrefix });
+      if (!quality) continue;
+      const score = QUALITY_SCORE[quality] + pattern.length;
       if (!best || score > best.score) best = { entry, score };
     }
   }

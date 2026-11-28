@@ -1,0 +1,12 @@
+name: ZooKeeper
+description: Coordination service for distributed systems
+category: Databases
+defaultPort: 2181
+protocol: tcp
+patterns:
+  - zookeeper
+  - bitnami/zookeeper
+  - confluentinc/cp-zookeeper
+aliases:
+  - zookeeper
+infrastructure: true

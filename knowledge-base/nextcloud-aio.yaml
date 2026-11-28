@@ -1,0 +1,9 @@
+name: Nextcloud AIO
+description: Master container that installs and updates Nextcloud All-in-One
+icon: nextcloud
+category: Storage
+defaultPort: 8080
+patterns:
+  - nextcloud/all-in-one
+aliases:
+  - nextcloud-aio-mastercontainer

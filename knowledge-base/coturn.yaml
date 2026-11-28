@@ -1,0 +1,10 @@
+name: coturn
+description: TURN and STUN server for WebRTC calls
+category: Communication
+defaultPort: 3478
+protocol: tcp
+patterns:
+  - coturn/coturn
+aliases:
+  - coturn
+  - turnserver

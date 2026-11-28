@@ -34,6 +34,20 @@ From a clone of the repository, `npm run build && HOMEGANTRY_DEMO=true npm start
 | Read-only unless you enable editing                     | Always read-only: `HOMEGANTRY_ADMIN_TOKEN`, `HOMEGANTRY_AUTH_HEADER` and `HOMEGANTRY_READONLY` are ignored. |
 | Stores overrides and settings in `/data`                | Keeps everything in memory; nothing is read from or written to the data directory.                          |
 
+The logs stay quiet: at start HomeGantry logs one line saying demo mode is on, and the made-up health results are
+shown on the dashboard but never logged.
+
+### Settings demo mode ignores
+
+| Setting                                                                      | Why                                                       |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `HOMEGANTRY_HEALTHCHECK`                                                     | The demo always shows its fixed health results.           |
+| `HOMEGANTRY_HEALTHCHECK_TIMEOUT`, `_CONCURRENCY`, `_INSECURE_TLS`            | No health-check request is ever sent.                     |
+| `HOMEGANTRY_ADMIN_TOKEN`, `HOMEGANTRY_AUTH_HEADER`, `HOMEGANTRY_READONLY`    | Demo mode is always read-only; editing cannot be enabled. |
+| `HOMEGANTRY_DOCKER_SOCKET`, `DOCKER_HOST`                                    | No Docker client is created.                              |
+| `HOMEGANTRY_TRAEFIK_API_URL`, `_USERNAME`, `_PASSWORD`, `_TOKEN`, `_TIMEOUT` | The Traefik data comes from memory.                       |
+| `HOMEGANTRY_DATA_DIR`                                                        | Nothing is read from or written to disk.                  |
+
 A **Demo** banner at the top links to the repository. The example lab uses only `example.com` host names and
 `192.168.1.x` addresses; it is the same data as the tests and `npm run dev:fixture` (`server/demo/`).
 

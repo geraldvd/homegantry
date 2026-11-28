@@ -184,4 +184,14 @@ describe('#33 one status per card', () => {
   ] as const)('%j is "%s"', (health, label) => {
     expect(serviceStatus(svc('A', { health }))?.label).toBe(label);
   });
+
+  it('#49: a TCP port check says so in the tooltip', () => {
+    const up = serviceStatus(svc('A', { health: { status: 'up', checkedAt, check: 'tcp' } }));
+    expect(up).toMatchObject({ label: 'Up' });
+    expect(up?.detail).toMatch(/TCP port check: the port accepts connections/);
+    const down = serviceStatus(
+      svc('A', { health: { status: 'down', checkedAt, reason: 'unreachable', check: 'tcp' } }),
+    );
+    expect(down?.detail).toMatch(/container is running, but the TCP port check failed: not reach/);
+  });
 });

@@ -1,0 +1,9 @@
+name: Collabora Online
+description: Online office suite based on LibreOffice
+icon: collabora-online
+category: Productivity
+defaultPort: 9980
+patterns:
+  - collabora/code
+aliases:
+  - collabora

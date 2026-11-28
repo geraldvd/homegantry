@@ -1,0 +1,10 @@
+name: Nexus Repository
+description: Artifact and package repository manager
+icon: nexus
+category: Development
+defaultPort: 8081
+patterns:
+  - sonatype/nexus3
+aliases:
+  - nexus
+  - nexus3

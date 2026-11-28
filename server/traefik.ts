@@ -400,7 +400,8 @@ async function load(from: Source): Promise<boolean> {
   try {
     const [routers, services, middlewares] = await from.fetchAll();
     routes = buildRoutes(routers, services, middlewares);
-    if (available !== true) {
+    // #86: in demo mode the start-up line about demo mode says it all.
+    if (available !== true && from !== demoSource) {
       const count = routes.container.length + routes.standalone.length;
       console.log(`[traefik] connected to ${from.label}: ${count} routes`);
     }

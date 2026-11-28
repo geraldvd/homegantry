@@ -1,0 +1,8 @@
+name: Nextcloud AIO component
+description: A container that Nextcloud All-in-One creates (database, cache, Talk, office, ...)
+icon: nextcloud
+category: Storage
+patterns:
+  - 'ghcr.io/nextcloud-releases/aio-*'
+  - ghcr.io/nextcloud-releases/aio-nextcloud
+infrastructure: true

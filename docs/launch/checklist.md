@@ -32,7 +32,7 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
 
 **Description** (max. 350 characters on GitHub):
 
-> Homelab dashboard that builds itself from your running Docker containers: recognises 200+ services, Traefik links
+> Homelab dashboard that builds itself from your running Docker containers: recognises 250+ services, Traefik links
 > and exposure badges, health checks. No YAML to maintain, read-only by default.
 
 **Website:** <https://homegantry.com/> (the public docs site).
@@ -62,7 +62,7 @@ use of AI in development must be disclosed. HomeGantry is built largely by AI co
 > I got tired of keeping a dashboard's YAML in sync with what actually runs in my lab, so I built HomeGantry. It
 > reads your Docker containers (and optionally Traefik) and builds the dashboard itself:
 >
-> - recognises 200+ self-hosted apps by their image (name, icon, category), no labels needed
+> - recognises 250+ self-hosted apps by their image (name, icon, category), no labels needed
 > - takes links from your Traefik routers or the Traefik API, which also finds non-Docker things like a NAS or
 >   Proxmox behind Traefik
 > - shows whether each service is **public, behind SSO or private**, from its Traefik middlewares

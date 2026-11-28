@@ -1,0 +1,9 @@
+name: SonarQube
+description: Continuous code quality and security inspection
+icon: sonarqube
+category: Development
+defaultPort: 9000
+patterns:
+  - sonarqube
+aliases:
+  - sonarqube

@@ -7,6 +7,7 @@ patterns:
   - linuxserver/wireguard
   - ghcr.io/linuxserver/wireguard
   - ghcr.io/wg-easy/wg-easy
+  - weejewel/wg-easy
 aliases:
   - wireguard
   - wg-easy

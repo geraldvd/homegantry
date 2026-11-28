@@ -60,7 +60,12 @@ function containerToMatchInput(info: Dockerode.ContainerInfo): MatchInput {
   const labels = stripSecretLabels(info.Labels ?? {});
   const ports = (info.Ports ?? [])
     .filter((p) => p.PublicPort && p.PrivatePort)
-    .map((p) => ({ private: p.PrivatePort!, public: p.PublicPort! }));
+    .map((p) => ({
+      private: p.PrivatePort!,
+      public: p.PublicPort!,
+      // #49: a UDP port never gets a link or an HTTP check.
+      ...(p.Type === 'udp' ? { protocol: 'udp' as const } : {}),
+    }));
 
   return {
     id: info.Id,

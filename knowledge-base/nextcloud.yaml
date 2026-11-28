@@ -7,6 +7,8 @@ patterns:
   - nextcloud
   - library/nextcloud
   - linuxserver/nextcloud
-  - nextcloud/all-in-one
+  # Nextcloud All-in-One: the Apache container is the web entry point. The master container
+  # (nextcloud/all-in-one) and the other aio-* containers have their own entries.
+  - ghcr.io/nextcloud-releases/aio-apache
 aliases:
   - nextcloud

@@ -1,0 +1,10 @@
+name: WordPress
+description: Website and blog publishing platform
+icon: wordpress
+category: Productivity
+defaultPort: 80
+patterns:
+  - wordpress
+  - bitnami/wordpress
+aliases:
+  - wordpress

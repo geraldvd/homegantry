@@ -1,0 +1,9 @@
+name: Apache Guacamole
+description: Clientless remote desktop gateway (RDP, VNC, SSH) in the browser
+icon: guacamole
+category: Infrastructure
+defaultPort: 8080
+patterns:
+  - guacamole/guacamole
+aliases:
+  - guacamole

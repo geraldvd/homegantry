@@ -17,6 +17,10 @@ category: Productivity
 # Default web UI port (optional).
 defaultPort: 8080
 
+# Optional: the service has no web UI (a mail relay, a TURN server). `tcp` gets a TCP port check
+# instead of an HTTP one, `udp` no check; neither gets a link to a published port.
+# protocol: tcp
+
 # Image repositories, without tag or digest. A pattern matches whole path segments on any
 # registry; add a registry to pin it. `*` matches within one segment (example/app-*).
 patterns:

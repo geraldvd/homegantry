@@ -1,0 +1,12 @@
+name: Apache Kafka
+description: Distributed event streaming platform
+category: Databases
+defaultPort: 9092
+protocol: tcp
+patterns:
+  - apache/kafka
+  - bitnami/kafka
+  - confluentinc/cp-kafka
+aliases:
+  - kafka
+infrastructure: true

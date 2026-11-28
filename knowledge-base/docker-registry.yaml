@@ -1,0 +1,11 @@
+name: Docker Registry
+description: Self-hosted container image registry
+icon: docker
+category: Development
+defaultPort: 5000
+patterns:
+  - registry
+  - distribution/distribution
+aliases:
+  - registry
+  - docker-registry

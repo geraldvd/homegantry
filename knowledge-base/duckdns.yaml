@@ -1,0 +1,9 @@
+name: DuckDNS
+description: Dynamic DNS updater for DuckDNS
+icon: duckdns
+category: Network
+patterns:
+  - linuxserver/duckdns
+aliases:
+  - duckdns
+infrastructure: true

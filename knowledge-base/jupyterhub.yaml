@@ -1,0 +1,10 @@
+name: JupyterHub
+description: Multi-user server for Jupyter notebooks
+icon: jupyter
+category: Development
+defaultPort: 8000
+patterns:
+  - jupyterhub
+  - jupyterhub/jupyterhub
+aliases:
+  - jupyterhub

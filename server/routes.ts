@@ -112,8 +112,15 @@ function healthTargets(): HealthTarget[] {
     if (!labelUrl && usesLocalhostFallback(s)) continue;
     const url = labelUrl ?? safeHttpUrl(s.url);
     if (url) targets.push({ id: s.id, url });
+    // #49: a non-HTTP port is checked with a TCP connect. Needs HOMEGANTRY_HOST: inside the
+    // container, localhost is HomeGantry itself.
+    else if (s.tcpPort && config.host) targets.push({ id: s.id, url: tcpUrl(s.tcpPort) });
   }
   return targets;
+}
+
+function tcpUrl(port: number): string {
+  return `tcp://${config.host.includes(':') ? `[${config.host}]` : config.host}:${port}`;
 }
 
 function announceHealth(id: string): void {

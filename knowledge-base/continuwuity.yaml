@@ -1,0 +1,10 @@
+name: Continuwuity
+description: Matrix homeserver written in Rust (community fork of conduwuit)
+icon: matrix
+category: Communication
+defaultPort: 8008
+patterns:
+  - forgejo.ellis.link/continuwuation/continuwuity
+  - continuwuity/continuwuity
+aliases:
+  - continuwuity

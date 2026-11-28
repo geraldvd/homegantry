@@ -1,0 +1,9 @@
+name: Ghost
+description: Publishing platform for blogs and newsletters
+icon: ghost
+category: Productivity
+defaultPort: 2368
+patterns:
+  - ghost
+aliases:
+  - ghost

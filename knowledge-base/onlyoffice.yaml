@@ -1,0 +1,10 @@
+name: ONLYOFFICE Docs
+description: Online editors for documents, spreadsheets and presentations
+icon: onlyoffice
+category: Productivity
+defaultPort: 80
+patterns:
+  - onlyoffice/documentserver
+aliases:
+  - onlyoffice
+  - documentserver

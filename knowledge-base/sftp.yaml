@@ -1,0 +1,9 @@
+name: SFTP
+description: SFTP file server
+category: Storage
+defaultPort: 22
+protocol: tcp
+patterns:
+  - atmoz/sftp
+aliases:
+  - sftp

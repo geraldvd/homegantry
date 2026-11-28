@@ -37,14 +37,17 @@ export function serviceStatus(s: Service): StatusView | undefined {
   const h = s.health;
   if (h) {
     const when = `Last checked: ${lastChecked(h.checkedAt)}`;
+    const tcp = h.check === 'tcp';
+    const kind = tcp ? 'TCP port check' : 'Health check';
     if (h.status === 'up') {
       const code = h.httpStatus ? `HTTP ${h.httpStatus}` : 'ok';
-      return { label: 'Up', tone: 'up', detail: `Health check: ${code}. ${when}` };
+      const result = tcp ? 'the port accepts connections' : code;
+      return { label: 'Up', tone: 'up', detail: `${kind}: ${result}. ${when}` };
     }
     if (h.status === 'down') {
       const lead = container
-        ? 'The container is running, but the health check failed'
-        : 'Health check failed';
+        ? `The container is running, but the ${tcp ? 'TCP port check' : 'health check'} failed`
+        : `${kind} failed`;
       return { label: 'Down', tone: 'down', detail: `${lead}: ${failure(h)}. ${when}` };
     }
     if (h.reason === 'tls') {

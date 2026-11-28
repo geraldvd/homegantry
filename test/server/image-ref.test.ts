@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { imageMatches, parseImageRef, repositoryName } from '../../server/image-ref.js';
+import {
+  imageMatches,
+  imageMatchQuality,
+  parseImageRef,
+  repositoryName,
+} from '../../server/image-ref.js';
 
 describe('parseImageRef', () => {
   it.each([
@@ -77,6 +82,68 @@ describe('imageMatches', () => {
   it('a registry port is not mistaken for a tag', () => {
     expect(imageMatches('team/app', 'registry.example.com:5000/team/app')).toBe(true);
     expect(imageMatches('registry', 'registry.example.com:5000/team/app')).toBe(false);
+  });
+
+  describe('variants (M7): vendor organisation and bundle prefix', () => {
+    it.each([
+      // Vendor organisation: the same vendor publishing under a suffixed or re-spelled name.
+      ['nextcloud/all-in-one', 'ghcr.io/nextcloud-releases/all-in-one:latest', 'vendor -releases'],
+      ['immich/immich-server', 'ghcr.io/immich-app/immich-server', 'vendor -app'],
+      ['example/app', 'example-hq/app', 'vendor -hq'],
+      ['example/app', 'example-io/app', 'vendor -io'],
+      ['example/app', 'exampleinc/app', 'vendor inc'],
+      ['example/app', 'example-labs/app', 'vendor -labs'],
+      ['example/app', 'example-org/app', 'vendor -org'],
+      ['example-org/app', 'example/app', 'suffix on the pattern side'],
+      ['paperless-ngx/paperless-ngx', 'paperlessngx/paperless-ngx', 'separators in the vendor'],
+      ['stirlingtools/stirling-pdf', 'ghcr.io/stirling-tools/stirling-pdf', 'separators'],
+      ['ghcr.io/example/app', 'ghcr.io/example-releases/app', 'pinned registry, vendor -releases'],
+      // Bundle prefix: a one-word prefix in front of a library image name, below a namespace.
+      ['redis', 'ghcr.io/nextcloud-releases/aio-redis:latest', 'aio-redis'],
+      ['postgresql', 'ghcr.io/nextcloud-releases/aio-postgresql:latest', 'aio-postgresql'],
+      ['redis', 'example/docker-redis', 'docker-redis'],
+    ])('pattern %s matches %s (%s)', (pattern, image) => {
+      expect(imageMatches(pattern, image)).toBe(true);
+      expect(imageMatchQuality(pattern, image)).toBe('variant');
+    });
+
+    it.each([
+      // A different vendor is a different image.
+      ['example/app', 'other/app'],
+      ['example/app', 'examples/app'],
+      ['example/app', 'my-example/app'],
+      ['ghcr.io/example/app', 'quay.io/example-releases/app'],
+      // Only the vendor may vary, never the image name.
+      ['nextcloud/all-in-one', 'nextcloud-releases/all-in-one-beta'],
+      // A suffix after the name is a different tool (exporter, UI, backup), as before.
+      ['redis', 'example/redis-exporter'],
+      ['postgres', 'example/postgres-backup'],
+      ['mongo', 'mongo-express'],
+      ['nginx', 'nginx/nginx-prometheus-exporter'],
+      // The bundle prefix is one word, below a namespace, for a library (one-segment) pattern.
+      ['redis', 'aio-redis'],
+      ['redis', 'example/my-custom-redis'],
+      ['linuxserver/sonarr', 'linuxserver/aio-sonarr'],
+      ['ghcr.io/example/redis', 'ghcr.io/example/aio-redis'],
+    ])('pattern %s does not match %s', (pattern, image) => {
+      expect(imageMatches(pattern, image)).toBe(false);
+      expect(imageMatchQuality(pattern, image)).toBeUndefined();
+    });
+
+    it('the bundle prefix can be switched off (the knowledge base does so for apps)', () => {
+      const off = { bundlePrefix: false };
+      expect(imageMatchQuality('registry', 'bitnami/schema-registry', off)).toBeUndefined();
+      expect(imageMatchQuality('nginx', 'webdevops/php-nginx', off)).toBeUndefined();
+      // Exact matches and vendor variants are not affected.
+      expect(imageMatchQuality('registry', 'library/registry', off)).toBe('exact');
+      expect(imageMatchQuality('example/app', 'example-hq/app', off)).toBe('variant');
+    });
+
+    it('an exact repository is a better match than a variant', () => {
+      expect(imageMatchQuality('redis', 'bitnami/redis')).toBe('exact');
+      expect(imageMatchQuality('nextcloud/all-in-one', 'nextcloud/all-in-one')).toBe('exact');
+      expect(imageMatchQuality('example/app-*', 'example/app-web')).toBe('glob');
+    });
   });
 
   describe('explicit globs', () => {

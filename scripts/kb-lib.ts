@@ -33,6 +33,8 @@ export const entrySchema = z
     icon: z.string().regex(ICON_SLUG, 'must be a dashboard-icons slug').optional(),
     category: text(40),
     defaultPort: z.number().int().min(1).max(65535).optional(),
+    // #49: no web UI. `tcp` gets a TCP port check instead of an HTTP one, `udp` no check.
+    protocol: z.enum(['tcp', 'udp']).optional(),
     patterns: z
       .array(z.string().regex(IMAGE_PATTERN, 'must be an image repository without tag or digest'))
       .default([]),
