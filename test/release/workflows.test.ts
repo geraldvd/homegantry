@@ -103,7 +103,8 @@ describe('ci.yml triggers', () => {
   it('publishes the docs to GitHub Pages from pushes to main only', () => {
     const docs = ci.jobs.docs!;
     const build = docs.steps.find((s) => s.run === 'npm run docs:build')!;
-    expect(build.env?.DOCS_BASE).toBe('/homegantry/');
+    // Served from the apex of the custom domain homegantry.com.
+    expect(build.env?.DOCS_BASE).toBe('/');
     const upload = docs.steps.find(usesAction('actions/upload-pages-artifact'))!;
     expect(upload.if).toBe("github.event_name == 'push'");
     expect(upload.with?.path).toBe('docs/.vitepress/dist');
