@@ -2,6 +2,7 @@ import type { Service } from '../types';
 import ServiceBadges from './ServiceBadges';
 import ServiceIcon from './ServiceIcon';
 import ServiceActions from './ServiceActions';
+import HelpersDisclosure from './HelpersDisclosure';
 import { safeHref } from '../lib/url';
 import { useAuth } from '../context/AuthContext';
 
@@ -23,13 +24,13 @@ export default function ServiceCard({ service, showStatus, onEdit }: Props) {
   const linkProps = href ? { href, target: '_blank', rel: 'noopener noreferrer' } : { tabIndex: 0 };
 
   return (
-    <div className="relative group h-full">
+    <div className="relative group h-full flex flex-col">
       <Root
         {...linkProps}
         data-card=""
         data-id={service.id}
         data-name={service.name}
-        className={`glass-card p-4 flex items-start gap-3 h-full min-h-[4.5rem] ${href ? 'cursor-pointer' : ''}`}
+        className={`glass-card p-4 flex items-start gap-3 flex-1 min-h-[4.5rem] ${href ? 'cursor-pointer' : ''}`}
       >
         <ServiceIcon slug={service.icon} name={service.name} decorative />
 
@@ -45,6 +46,8 @@ export default function ServiceCard({ service, showStatus, onEdit }: Props) {
       </Root>
 
       <ServiceActions service={service} onEdit={onEdit} className="absolute top-2 right-2" />
+      {/* M7: outside the link, so the toggle is its own button. */}
+      <HelpersDisclosure service={service} />
     </div>
   );
 }

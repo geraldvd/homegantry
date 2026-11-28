@@ -132,6 +132,43 @@ describe('kb:check', () => {
     const dir = kbDir({ [TEMPLATE_FILE]: template });
     expect(readEntries(dir).entries).toEqual([]);
   });
+
+  describe('partOf (M7)', () => {
+    const part = (id: string, partOf: string) =>
+      `${valid(id, `example/${id}`, id)}partOf: ${partOf}\n`;
+
+    it('accepts a partOf that names another entry', () => {
+      const dir = kbDir({
+        'app.yaml': valid('App', 'example/app', 'app'),
+        'ml.yaml': part('ml', 'app'),
+      });
+      expect(messages(dir)).toEqual([]);
+    });
+
+    it('fails on an unknown entry', () => {
+      const dir = kbDir({ 'ml.yaml': part('ml', 'nope') });
+      expect(messages(dir)).toEqual([expect.stringContaining('partOf "nope" is not an entry')]);
+    });
+
+    it('fails on the entry itself', () => {
+      const dir = kbDir({ 'ml.yaml': part('ml', 'ml') });
+      expect(messages(dir)).toEqual([expect.stringContaining('names the entry itself')]);
+    });
+
+    it('fails on a chain (the target is itself part of another app)', () => {
+      const dir = kbDir({
+        'app.yaml': valid('App', 'example/app', 'app'),
+        'a.yaml': part('a', 'app'),
+        'b.yaml': part('b', 'a'),
+      });
+      expect(messages(dir)).toEqual([expect.stringContaining('is itself part of another app')]);
+    });
+
+    it('fails on a value that is not an id', () => {
+      const dir = kbDir({ 'ml.yaml': part('ml', 'Not An Id') });
+      expect(messages(dir)).toEqual([expect.stringContaining('partOf')]);
+    });
+  });
 });
 
 describe('contribution template', () => {

@@ -2,8 +2,9 @@
 
 Demo mode shows a made-up homelab: about 30 services in several stacks and categories, Traefik routers with every
 exposure badge (public, SSO, private, unknown), every health state (up, down, timeout, TLS error, not checked), a
-stopped container and a few manual services. It needs no Docker socket and no Traefik, and it is safe to put on the
-internet.
+stopped container, a few manual services and [helpers](/guide/using-the-dashboard#helpers) folded into their app card
+(a Nextcloud All-in-One install, and a database with a stopped dump sidecar). It needs no Docker socket and no Traefik,
+and it is safe to put on the internet.
 
 ![HomeGantry in demo mode](/demo-desktop.png)
 
@@ -53,7 +54,8 @@ A **Demo** banner at the top links to the repository. The example lab uses only 
 
 The visitor's browser still loads service icons from the icon CDN; set `HOMEGANTRY_ICON_SOURCE=off` for letter
 avatars without any external request. Other settings that still apply: `HOMEGANTRY_TITLE`, `HOMEGANTRY_PORT`,
-`HOMEGANTRY_HOST` (default `192.168.1.100` in demo mode), `HOMEGANTRY_SHOW_STOPPED` (default `true` in demo mode)
+`HOMEGANTRY_HOST` (default `192.168.1.100` in demo mode), `HOMEGANTRY_SHOW_STOPPED` (default `true` in demo mode),
+`HOMEGANTRY_COMPOSE_ONLY` (default `false` in demo mode, because the example Nextcloud AIO has no Compose project)
 and `HOMEGANTRY_TRUSTED_PROXIES` (so rate limits use the real client IP behind a proxy).
 
 ## Hosting a public demo

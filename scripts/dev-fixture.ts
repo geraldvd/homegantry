@@ -44,6 +44,8 @@ if (!process.env.HOMEGANTRY_DATA_DIR) {
 }
 process.env.HOMEGANTRY_HOST ??= '192.168.1.100';
 process.env.HOMEGANTRY_SHOW_STOPPED ??= 'true';
+// The example Nextcloud AIO has no Compose project, like a real one (as in demo mode).
+process.env.HOMEGANTRY_COMPOSE_ONLY ??= 'false';
 process.env.HOMEGANTRY_TRAEFIK_API_URL ??= traefik.url;
 process.env.HOMEGANTRY_HEALTHCHECK_TIMEOUT ??= '1';
 

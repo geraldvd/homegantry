@@ -17,6 +17,7 @@ labels:
   homegantry.hidden: 'true' # Same as exclude
   homegantry.healthcheck: 'false' # No health check for this service
   homegantry.healthcheck.url: 'http://plex:32400/identity' # Check this URL instead
+  homegantry.partof: 'plex' # Show as a helper on the card of this container or Compose service
 ```
 
 All labels are optional. If not provided, HomeGantry uses its knowledge base to auto-detect names, icons, and categories based on the Docker image.
@@ -48,6 +49,30 @@ labels:
 ```
 
 Infrastructure containers (Traefik, Docker socket proxies, etc.) are hidden by default. You can also toggle stack visibility in the Settings drawer.
+
+## Helper Containers
+
+Databases, caches, dump/backup sidecars and the other containers of a multi-container app fold into the card of the
+app they belong to (see [Helper containers](/guide/knowledge-base#helper-containers) for the rules). To decide
+yourself, use `homegantry.partof`:
+
+```yaml
+services:
+  app:
+    image: example/app:1
+  worker:
+    image: example/app-worker:1
+    labels:
+      homegantry.partof: 'app' # attach to the card of the container or Compose service "app"
+  db-admin:
+    image: adminer
+    labels:
+      homegantry.partof: 'none' # always a card of its own, even if it looks like a helper
+```
+
+The value is a container name, or a Compose service name (in the same project first). `none` keeps a separate card.
+An override from the edit dialog beats the label. With the setting **Show helpers as separate cards** nothing is
+folded at all.
 
 ## Label Priority
 

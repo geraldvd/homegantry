@@ -15,19 +15,25 @@ async function setup(
 }
 
 describe('docker scanning', () => {
-  it('lists only running containers by default', async () => {
-    const s = await setup();
+  it('lists all containers but shows only running ones by default', async () => {
+    // M7: stopped containers are listed too, so a stopped helper still shows on its app card.
+    const s = await setup({}, [
+      container({ id: 'on', name: 'jellyfin', image: 'jellyfin/jellyfin' }),
+      container({ id: 'off', name: 'grafana', image: 'grafana/grafana', state: 'exited' }),
+    ]);
     await s.fullScan();
-    expect(s.fake.listContainers).toHaveBeenCalledWith({
-      all: false,
-      filters: { status: ['running'] },
-    });
+    expect(s.fake.listContainers).toHaveBeenCalledWith({ all: true });
+    expect(s.getServices().map((x) => x.id)).toEqual(['on']);
   });
 
-  it('lists all containers when HOMEGANTRY_SHOW_STOPPED=true', async () => {
-    const s = await setup({ HOMEGANTRY_SHOW_STOPPED: 'true' });
+  it('shows stopped containers too when HOMEGANTRY_SHOW_STOPPED=true', async () => {
+    const s = await setup({ HOMEGANTRY_SHOW_STOPPED: 'true' }, [
+      container({ id: 'on', name: 'jellyfin', image: 'jellyfin/jellyfin' }),
+      container({ id: 'off', name: 'grafana', image: 'grafana/grafana', state: 'exited' }),
+    ]);
     await s.fullScan();
-    expect(s.fake.listContainers).toHaveBeenCalledWith({ all: true, filters: undefined });
+    expect(s.fake.listContainers).toHaveBeenCalledWith({ all: true });
+    expect(s.getServices().map((x) => x.id)).toEqual(['on', 'off']);
   });
 
   it('converts containers into matched services and marks Docker connected', async () => {
@@ -87,7 +93,7 @@ describe('docker scanning', () => {
   it('emits service_updated for new/changed and service_removed for gone containers', async () => {
     const a = container({ id: 'a', name: 'jellyfin', image: 'jellyfin/jellyfin' });
     const b = container({ id: 'b', name: 'grafana', image: 'grafana/grafana' });
-    const s = await setup({}, [a, b]);
+    const s = await setup({ HOMEGANTRY_SHOW_STOPPED: 'true' }, [a, b]);
     const updated: string[] = [];
     const removed: string[] = [];
     s.dockerEvents.on('service_updated', (svc: { id: string }) => updated.push(svc.id));

@@ -14,7 +14,7 @@ All configuration is done through environment variables. None are required — s
 | `HOMEGANTRY_SHOW_STOPPED`    | `false`                | Show stopped containers on the dashboard                                                                                       |
 | `HOMEGANTRY_HOMEPAGE_COMPAT` | `true`                 | Read `homepage.*` Docker labels (for migration from Homepage)                                                                  |
 | `HOMEGANTRY_EXCLUDE_SELF`    | `true`                 | Hide the HomeGantry container from its own dashboard                                                                           |
-| `HOMEGANTRY_COMPOSE_ONLY`    | `true`                 | Only show containers that belong to a Docker Compose project                                                                   |
+| `HOMEGANTRY_COMPOSE_ONLY`    | `true`                 | Only show containers that belong to a Docker Compose project (`false` by default in demo mode)                                 |
 | `HOMEGANTRY_DATA_DIR`        | `/data`                | Directory for persistent JSON data (overrides, settings, manual services)                                                      |
 | `HOMEGANTRY_LOG_LEVEL`       | `info`                 | Log level: `debug`, `info`, `warn`, `error`                                                                                    |
 | `HOMEGANTRY_DEMO`            | `false`                | [Demo mode](/guide/demo): a made-up example lab instead of Docker and Traefik, no health-check requests, always read-only.     |
@@ -78,22 +78,24 @@ See [Health Checks](/guide/health-checks).
 Set in the UI (settings drawer, editing unlocked) and stored in `settings.json` in the data directory. API:
 `GET /api/settings`, `PATCH /api/settings` (edit rights).
 
-| Setting          | Default                   | Values                      | Description                                                               |
-| ---------------- | ------------------------- | --------------------------- | ------------------------------------------------------------------------- |
-| `dashboardTitle` | `HOMEGANTRY_TITLE`        | text                        | Title in the header                                                       |
-| `columns`        | `4`                       | `1`-`6`                     | Maximum grid columns on wide screens (phones always use one)              |
-| `showStatus`     | `true`                    | `true`, `false`             | Show the status on each card                                              |
-| `showStopped`    | `HOMEGANTRY_SHOW_STOPPED` | `true`, `false`             | Show (and search) stopped containers                                      |
-| `layout`         | `grid`                    | `grid`, `list`              | Cards or rows                                                             |
-| `groupBy`        | `category`                | `category`, `stack`, `host` | How services are grouped ([details](/guide/using-the-dashboard#grouping)) |
+| Setting                 | Default                   | Values                      | Description                                                                                                                                      |
+| ----------------------- | ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dashboardTitle`        | `HOMEGANTRY_TITLE`        | text                        | Title in the header                                                                                                                              |
+| `columns`               | `4`                       | `1`-`6`                     | Maximum grid columns on wide screens (phones always use one)                                                                                     |
+| `showStatus`            | `true`                    | `true`, `false`             | Show the status on each card                                                                                                                     |
+| `showStopped`           | `HOMEGANTRY_SHOW_STOPPED` | `true`, `false`             | Show (and search) stopped containers                                                                                                             |
+| `layout`                | `grid`                    | `grid`, `list`              | Cards or rows                                                                                                                                    |
+| `groupBy`               | `category`                | `category`, `stack`, `host` | How services are grouped ([details](/guide/using-the-dashboard#grouping))                                                                        |
+| `showHelpersSeparately` | `false`                   | `true`, `false`             | **Show helpers as separate cards**: no [helper](/guide/using-the-dashboard#helpers) is folded into its app card; every container is its own card |
 
 Which groups are collapsed is not a setting: it is kept per browser in `localStorage`.
 
 ## Per-service overrides
 
 Set in the edit dialog, or with `PUT /api/services/<id>/override` (edit rights). Fields: `displayName`, `url`, `icon`,
-`category`, `description`, `hidden`, `sortOrder` and `healthcheck` (`false` turns [health checks](/guide/health-checks)
-off). `null` for a field removes it from the override, so the service is back to its auto-detected value; for example
+`category`, `description`, `hidden`, `sortOrder`, `healthcheck` (`false` turns [health checks](/guide/health-checks)
+off) and `partOf` (`"none"` keeps a container as its own card, a container or Compose service name shows it as a
+[helper](/guide/using-the-dashboard#helpers) on that card; it beats the `homegantry.partof` label). `null` for a field removes it from the override, so the service is back to its auto-detected value; for example
 `{"url": null}` returns to the URL from labels or Traefik. `healthcheck: true` is only stored when it is needed to
 beat a `homegantry.healthcheck=false` label; otherwise it removes the field, as checks are on by default. Manual
 services accept `healthcheck` in `PUT /api/services/manual/<id>`.

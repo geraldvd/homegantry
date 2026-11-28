@@ -1,7 +1,8 @@
 import { useState, useId } from 'react';
 import Dialog from './Dialog';
 import CategoryCombobox from './CategoryCombobox';
-import type { Service } from '../types';
+import type { HelperSummary, Service } from '../types';
+import { useServices } from '../context/ServiceContext';
 import {
   updateOverride,
   deleteOverride,
@@ -40,8 +41,10 @@ export default function EditServiceModal({ service, onClose }: Props) {
   const [description, setDescription] = useState('');
   const [hidden, setHidden] = useState(false);
   const [healthcheck, setHealthcheck] = useState(true);
+  const [partOf, setPartOf] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const { services } = useServices();
 
   // Sync form when service changes
   const [prevId, setPrevId] = useState<string | null>(null);
@@ -54,6 +57,7 @@ export default function EditServiceModal({ service, onClose }: Props) {
     setDescription(service.description);
     setHidden(service.hidden);
     setHealthcheck(!service.healthcheckDisabled);
+    setPartOf(service.partOf ?? '');
     setError('');
   }
   if (!service && prevId !== null) setPrevId(null);
@@ -64,6 +68,13 @@ export default function EditServiceModal({ service, onClose }: Props) {
   const isDiscovered = service.source !== 'manual';
   // #32: only sent when changed, so a label keeps deciding until the user picks a side.
   const healthcheckChange = healthcheck === !service.healthcheckDisabled ? undefined : healthcheck;
+  // M7: containers can be folded into another app card, or kept as their own card.
+  const isContainer = service.source === 'docker' && service.container !== undefined;
+  const partOfChange =
+    partOf === (service.partOf ?? '') ? undefined : partOf === '' ? null : partOf;
+  const appCards = services
+    .filter((s) => s.source === 'docker' && s.container && s.id !== service.id)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +105,7 @@ export default function EditServiceModal({ service, onClose }: Props) {
           description: overrideField(description, service.description),
           hidden: hidden === service.hidden ? undefined : hidden,
           healthcheck: healthcheckChange,
+          partOf: isContainer ? partOfChange : undefined,
         };
         if (Object.values(patch).some((v) => v !== undefined)) {
           // Hiding removes the card: keep keyboard focus on the page.
@@ -170,6 +182,35 @@ export default function EditServiceModal({ service, onClose }: Props) {
           <Checkbox label="Health check (HTTP)" checked={healthcheck} onChange={setHealthcheck} />
         </div>
 
+        {isContainer && (
+          <label className="block">
+            <span className="text-xs text-gray-400 mb-1 block">Card</span>
+            <select
+              value={partOf}
+              onChange={(e) => setPartOf(e.target.value)}
+              className="w-full min-h-11 px-3 py-2 rounded-lg bg-surface-700 border border-surface-600/60 text-gray-100 focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/30 transition-colors text-base sm:text-sm"
+            >
+              <option value="">Automatic</option>
+              <option value="none">Always its own card</option>
+              {appCards.map((s) => (
+                <option key={s.id} value={s.container!.name}>
+                  Helper of {s.name}
+                </option>
+              ))}
+              {/* A target that is not a card right now (e.g. stopped) stays selectable. */}
+              {partOf &&
+                partOf !== 'none' &&
+                !appCards.some((s) => s.container!.name === partOf) && (
+                  <option value={partOf}>Helper of {partOf}</option>
+                )}
+            </select>
+          </label>
+        )}
+
+        {service.helpers && service.helpers.length > 0 && (
+          <HelperDetachList helpers={service.helpers} />
+        )}
+
         {error && (
           <p role="alert" className="text-red-400 text-sm">
             {error}
@@ -214,6 +255,57 @@ export default function EditServiceModal({ service, onClose }: Props) {
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** M7: the helpers folded into this card; "Detach" gives one its own card again (`partOf: none`). */
+function HelperDetachList({ helpers }: { helpers: HelperSummary[] }) {
+  const [detached, setDetached] = useState<Set<string>>(new Set());
+  const [error, setError] = useState('');
+  const headingId = useId();
+
+  const detach = async (h: HelperSummary) => {
+    setError('');
+    try {
+      await updateOverride(h.id, { partOf: 'none' });
+      setDetached(new Set([...detached, h.id]));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to detach');
+    }
+  };
+
+  return (
+    <div>
+      <span id={headingId} className="text-xs text-gray-400 mb-1 block">
+        Helpers
+      </span>
+      <ul aria-labelledby={headingId} className="space-y-1">
+        {helpers.map((h) => (
+          <li key={h.id} className="flex items-center gap-2 text-sm min-h-11">
+            <span className="flex-1 min-w-0 truncate text-gray-200">
+              {h.name} <span className="text-xs text-gray-500">{h.containerName}</span>
+            </span>
+            {detached.has(h.id) ? (
+              <span className="text-xs text-gray-400">Detached: its own card</span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void detach(h)}
+                aria-label={`Detach ${h.name}`}
+                className="min-h-11 px-3 text-xs rounded-lg text-gray-300 hover:text-gray-100 hover:bg-surface-700 transition-colors"
+              >
+                Detach
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="text-red-400 text-sm">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

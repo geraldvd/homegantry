@@ -8,3 +8,4 @@ patterns:
 aliases:
   - immich-machine-learning
 infrastructure: true
+partOf: immich

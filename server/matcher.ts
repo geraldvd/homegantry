@@ -107,6 +107,10 @@ export interface MatchInput {
   compose_project?: string;
   compose_service?: string;
   ports: ContainerInfo['ports'];
+  /** Docker's health check result, from its status text (`Up 2 hours (unhealthy)`). */
+  dockerHealth?: 'healthy' | 'unhealthy' | 'starting';
+  /** Exit code of a stopped container, from its status text (`Exited (0) 1 hour ago`). */
+  exitCode?: number;
 }
 
 /** A service for a Traefik router without a container (file provider and the like). */
@@ -138,6 +142,32 @@ export function matchRoute(route: TraefikRoute): Service {
     // #32: Traefik-only services have no labels, so the override is the only opt-out.
     ...(override?.healthcheck === false ? { healthcheckDisabled: true } : {}),
   };
+}
+
+/** True when a name label names the service: the knowledge base is skipped for it. */
+export function namedByLabel(labels: Readonly<Record<string, string>>): boolean {
+  return !!(labels['homegantry.name'] || (config.homepageCompat && labels['homepage.name']));
+}
+
+/** The knowledge-base entry `matchContainer` uses for a container (none when a label named it). */
+export function knownServiceFor(input: MatchInput): KnownService | undefined {
+  return namedByLabel(input.labels) ? undefined : findKnownService(input);
+}
+
+const PART_OF_VALUE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
+
+/**
+ * M7: where the user said a container belongs: the `partOf` override, else the
+ * `homegantry.partof` label. `none` keeps a separate card; anything else names the container or
+ * Compose service to attach to. Invalid label values are ignored.
+ */
+export function explicitPartOf(
+  input: Pick<MatchInput, 'id' | 'name' | 'labels'>,
+): string | undefined {
+  const override = resolveOverride(input.id, input.name)?.partOf;
+  const value = (override ?? input.labels['homegantry.partof'])?.trim();
+  if (!value || !PART_OF_VALUE.test(value)) return undefined;
+  return value.toLowerCase() === 'none' ? 'none' : value;
 }
 
 /** True when the `homegantry.healthcheck=false` label turns the health check off. */
@@ -246,6 +276,7 @@ export function matchContainer(input: MatchInput, route?: TraefikRoute): Service
   const status = input.state === 'running' ? 'running' : 'stopped';
   // #49: no link, but a non-HTTP TCP port: check that it accepts connections instead.
   const tcpPort = url === '#' ? tcpCheckPort(input.ports, matched) : undefined;
+  const partOf = explicitPartOf(input);
 
   return {
     id: input.id,
@@ -263,5 +294,6 @@ export function matchContainer(input: MatchInput, route?: TraefikRoute): Service
     ...(route ? { exposure: route.exposure, exposureSource: route.exposureSource } : {}),
     ...(healthcheckDisabled(input.labels, override) ? { healthcheckDisabled: true } : {}),
     ...(tcpPort ? { tcpPort } : {}),
+    ...(partOf ? { partOf } : {}),
   };
 }

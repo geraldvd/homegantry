@@ -86,6 +86,22 @@ const MOST_PULLED: Array<[image: string, name: string]> = [
   ['weejewel/wg-easy:latest', 'WireGuard'],
 ];
 
+/** Coverage candidates from the review of #94: images of services the knowledge base already has. */
+const REVIEW_CANDIDATES: Array<[image: string, name: string]> = [
+  ['wurstmeister/kafka:2.13-2.8.1', 'Apache Kafka'],
+  ['opensearchproject/opensearch:2', 'OpenSearch'],
+  ['yandex/clickhouse-server:22', 'ClickHouse'],
+  ['bitnami/mongodb-sharded:7', 'MongoDB'],
+  ['quay.io/prometheus/prometheus:v2.54.1', 'Prometheus'],
+  ['gethomepage/homepage:latest', 'Homepage'],
+];
+
+describe('knowledge base M7: review coverage candidates', () => {
+  it.each(REVIEW_CANDIDATES)('%s is %s', (image, name) => {
+    expect(findByImage(image)?.name).toBe(name);
+  });
+});
+
 describe('knowledge base M7: every image of items 1–2 matches the right entry', () => {
   it.each([...NAMING_VARIANTS, ...MISSING_SERVICES, ...MOST_PULLED])('%s is %s', (image, name) => {
     expect(findByImage(image)?.name).toBe(name);

@@ -4,6 +4,7 @@ icon: homepage
 category: Dashboard
 defaultPort: 3000
 patterns:
+  - gethomepage/homepage
   - ghcr.io/gethomepage/homepage
   - ghcr.io/benphelps/homepage
 aliases:

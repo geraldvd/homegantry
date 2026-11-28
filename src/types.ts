@@ -41,6 +41,22 @@ export interface Service {
   health?: ServiceHealth;
   /** Health checks are off for this service (label, override or manual setting). */
   healthcheckDisabled?: boolean;
+  /** M7: containers folded into this card (databases, caches, sidecars, ...). */
+  helpers?: HelperSummary[];
+  /** M7: `none` (always its own card) or the container it was attached to (override or label). */
+  partOf?: string;
+}
+
+/** A container folded into an app card (M7). */
+export interface HelperSummary {
+  id: string;
+  name: string;
+  icon: string;
+  containerName: string;
+  /** `completed`: a one-shot helper that exited with code 0. */
+  status: 'running' | 'stopped' | 'restarting' | 'unhealthy' | 'completed';
+  /** Its own link (e.g. the Nextcloud AIO interface). */
+  url?: string;
 }
 
 /** Override fields; `null` resets one to the auto-detected value. */
@@ -54,6 +70,8 @@ export interface ServiceOverride {
   sortOrder?: number | null;
   /** `false` turns health checks off for this service. */
   healthcheck?: boolean | null;
+  /** M7: `none` keeps a separate card; a container name attaches it to that card. */
+  partOf?: string | null;
 }
 
 export interface ManualService {
@@ -80,6 +98,8 @@ export interface DashboardSettings {
   layout: 'grid' | 'list';
   showStopped: boolean;
   groupBy: 'category' | 'stack' | 'host';
+  /** M7: show helper containers as cards of their own (default off). */
+  showHelpersSeparately?: boolean;
 }
 
 export type SSEEvent =

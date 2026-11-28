@@ -2,15 +2,20 @@ import Dockerode from 'dockerode';
 import { EventEmitter } from 'node:events';
 import { config } from './config.js';
 import { demoDockerClient } from './demo/docker.js';
+import { foldHelpers, type FoldItem } from './helpers.js';
 import { repositoryName } from './image-ref.js';
 import {
+  explicitPartOf,
   findKnownService,
   isLocalhostFallback,
+  knownServiceFor,
   matchContainer,
   matchRoute,
+  namedByLabel,
   type MatchInput,
 } from './matcher.js';
 import { stripSecretLabels } from './sanitize.js';
+import { resolveOverride, settingsStore } from './storage.js';
 import {
   isTraefikEnabled,
   refreshTraefik,
@@ -80,6 +85,19 @@ function containerToMatchInput(info: Dockerode.ContainerInfo): MatchInput {
     compose_project: labels['com.docker.compose.project'],
     compose_service: labels['com.docker.compose.service'],
     ports,
+    ...dockerStatus(info.Status ?? ''),
+  };
+}
+
+/** Docker health and exit code from the status text (`Up 2 hours (unhealthy)`, `Exited (0) …`). */
+function dockerStatus(status: string): Pick<MatchInput, 'dockerHealth' | 'exitCode'> {
+  const health = /\((healthy|unhealthy|health: starting)\)/.exec(status)?.[1];
+  const exit = /^Exited \((\d+)\)/.exec(status)?.[1];
+  return {
+    ...(health
+      ? { dockerHealth: health === 'health: starting' ? 'starting' : (health as 'healthy') }
+      : {}),
+    ...(exit !== undefined ? { exitCode: Number(exit) } : {}),
   };
 }
 
@@ -104,16 +122,10 @@ async function syncTraefik(): Promise<void> {
 export async function fullScan(): Promise<void> {
   try {
     await syncTraefik();
-    const filters: Record<string, string[]> = {};
-    if (!config.showStopped) {
-      filters['status'] = ['running'];
-    }
-    const containers = await docker.listContainers({
-      all: config.showStopped,
-      filters: config.showStopped ? undefined : filters,
-    });
-    const prev = services;
-    const next = new Map<string, Service>();
+    // All containers, also stopped ones: a stopped helper still shows on its app card (M7).
+    // Stopped containers that are not folded are left out below unless they are shown.
+    const containers = await docker.listContainers({ all: true });
+    const inputs: MatchInput[] = [];
 
     for (const info of containers) {
       const input = containerToMatchInput(info);
@@ -126,40 +138,75 @@ export async function fullScan(): Promise<void> {
       }
       // Compose-only filter: skip containers without compose project label
       if (config.composeOnly && !input.compose_project) continue;
-
-      // Cache the match input for rematch support
-      matchInputCache.set(input.id, input);
-
-      const svc = matchContainer(input, routeForContainer(input));
-      next.set(svc.id, svc);
+      inputs.push(input);
     }
 
-    for (const route of standaloneRoutes()) {
-      next.set(route.id, matchRoute(route));
-    }
-
-    services = next;
+    scanned = inputs;
+    matchInputCache.clear();
+    for (const input of inputs) matchInputCache.set(input.id, input);
     connected = true;
-
-    // Emit service_removed for disappeared containers
-    for (const [id] of prev) {
-      if (!next.has(id)) {
-        dockerEvents.emit('service_removed', { id });
-        matchInputCache.delete(id);
-      }
-    }
-
-    // Emit service_updated for new or changed containers
-    for (const [id, svc] of next) {
-      const old = prev.get(id);
-      if (!old || JSON.stringify(old) !== JSON.stringify(svc)) {
-        dockerEvents.emit('service_updated', svc);
-      }
-    }
+    rebuild();
   } catch (err) {
     connected = false;
     console.error('[docker] scan failed:', (err as Error).message);
   }
+}
+
+/** Containers of the last scan, in Docker's order (after the self and Compose-only filters). */
+let scanned: MatchInput[] = [];
+/** Folded helper container id → id of the app card it is shown on. */
+let folded = new Map<string, string>();
+
+function foldItem(input: MatchInput): FoldItem {
+  const override = resolveOverride(input.id, input.name);
+  return {
+    service: matchContainer(input, routeForContainer(input)),
+    input,
+    known: knownServiceFor(input),
+    namedByLabel: namedByLabel(input.labels),
+    explicit: explicitPartOf(input),
+    hiddenByUser: override?.hidden === true,
+  };
+}
+
+/**
+ * Match every scanned container, fold helpers into their app cards (unless the setting shows
+ * them separately) and announce what changed. Also run after an override or setting changes.
+ */
+function rebuild(): void {
+  const items = scanned.map(foldItem);
+  const separate = settingsStore.get().showHelpersSeparately === true;
+  const result = separate
+    ? { cards: items.map((i) => i.service), folded: new Map<string, string>() }
+    : foldHelpers(items);
+
+  const prev = services;
+  const next = new Map<string, Service>();
+  for (const card of result.cards) {
+    // A stopped container is only listed when stopped containers are shown (as before M7).
+    if (!config.showStopped && card.status !== 'running') continue;
+    next.set(card.id, card);
+  }
+  for (const route of standaloneRoutes()) {
+    next.set(route.id, matchRoute(route));
+  }
+  services = next;
+  folded = new Map([...result.folded].filter(([, app]) => next.has(app)));
+
+  for (const [id] of prev) {
+    if (!next.has(id)) dockerEvents.emit('service_removed', { id });
+  }
+  for (const [id, svc] of next) {
+    const old = prev.get(id);
+    if (!old || JSON.stringify(old) !== JSON.stringify(svc)) {
+      dockerEvents.emit('service_updated', svc);
+    }
+  }
+}
+
+/** Rebuild the cards now, e.g. after "Show helpers as separate cards" changed. */
+export function rebuildServices(): void {
+  rebuild();
 }
 
 // ---- event watching ----
@@ -215,14 +262,15 @@ export function isConnected(): boolean {
   return connected;
 }
 
-/** Re-run matchContainer for a cached input (picks up new overrides). */
+/**
+ * Re-match after an override of `id` changed. Rebuilds every card, because an override can move
+ * a helper to another card (M7), and announces what changed. Returns the service, or for a
+ * folded helper the card it is shown on; `undefined` for an unknown id.
+ */
 export function rematchService(id: string): Service | undefined {
-  const input = matchInputCache.get(id);
-  const route = input ? undefined : standaloneRoute(id);
-  if (!input && !route) return undefined;
-  const svc = input ? matchContainer(input, routeForContainer(input)) : matchRoute(route!);
-  services.set(svc.id, svc);
-  return svc;
+  if (!matchInputCache.has(id) && !standaloneRoute(id)) return undefined;
+  rebuild();
+  return services.get(id) ?? services.get(folded.get(id) ?? '');
 }
 
 /** Non-secret labels of a container service (health-check opt-out and URL). */
@@ -238,7 +286,7 @@ export function usesLocalhostFallback(svc: Service): boolean {
 
 /** How many current containers the knowledge base recognises, and the images it does not. */
 export function getKbCoverage(): KbCoverage {
-  const inputs = [...services.keys()].flatMap((id) => matchInputCache.get(id) ?? []);
+  const inputs = shownInputs();
   const missing = inputs.filter((input) => !findKnownService(input));
   return {
     total: inputs.length,
@@ -247,11 +295,16 @@ export function getKbCoverage(): KbCoverage {
   };
 }
 
-/** Returns sorted unique stack names from current services. */
+/** The containers on the dashboard: cards and the helpers folded into them. */
+function shownInputs(): MatchInput[] {
+  return scanned.filter((input) => services.has(input.id) || folded.has(input.id));
+}
+
+/** Returns sorted unique stack names from current services (and their helpers). */
 export function getDiscoveredStacks(): string[] {
   const stacks = new Set<string>();
-  for (const svc of services.values()) {
-    if (svc.stack) stacks.add(svc.stack);
+  for (const input of shownInputs()) {
+    if (input.compose_project) stacks.add(input.compose_project);
   }
   return [...stacks].sort();
 }

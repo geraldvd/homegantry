@@ -1,0 +1,9 @@
+name: Apache Tika
+description: Text and metadata extraction server, used by Paperless-ngx and others
+category: Infrastructure
+defaultPort: 9998
+patterns:
+  - apache/tika
+aliases:
+  - tika
+infrastructure: true

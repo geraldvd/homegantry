@@ -5,6 +5,7 @@ category: Monitoring
 defaultPort: 9090
 patterns:
   - prom/prometheus
+  - quay.io/prometheus/prometheus
   - ghcr.io/prometheus/prometheus
 aliases:
   - prometheus
