@@ -13,10 +13,8 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
       together with `examples/compose.demo.yaml` and `docs/guide/demo.md`).
 - [ ] **Release notes current:** the GitHub release for that version shows the changelog and the two SBOM files
       (`gh release view vX.Y.Z -R geraldvd/homegantry`).
-- [ ] **Docs readable by the public.** `homegantry.com` currently asks for a sign-in, so its pages are not public.
-      Decide at the gate (see DECISIONS, "Public docs site"): publish the VitePress build (GitHub Pages or the
-      current host made public), then optionally point README links back to the site. Until then the README links to
-      the Markdown files in the repository, which work.
+- [x] **Docs readable by the public.** Published on GitHub Pages at <https://geraldvd.github.io/homegantry/>
+      (decided at the M6 gate; `homegantry.com` is not pointed there yet, see DECISIONS).
 - [ ] **Public demo running** (optional but recommended): `examples/compose.demo.yaml` behind a reverse proxy with
       TLS, as in [Hosting a public demo](../guide/demo.md#hosting-a-public-demo). Then replace "_Public demo: coming
       soon._" in the README with the link, and use it as `demo_url` on awesome-selfhosted.
@@ -34,7 +32,7 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
 > Homelab dashboard that builds itself from your running Docker containers: recognises 200+ services, Traefik links
 > and exposure badges, health checks. No YAML to maintain, read-only by default.
 
-**Website:** the public docs site once it is up (else leave empty or link the demo).
+**Website:** <https://geraldvd.github.io/homegantry/> (the public docs site).
 
 **Topics** (lower case, max. 20):
 
