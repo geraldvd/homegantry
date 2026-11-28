@@ -96,7 +96,8 @@ job of the CI workflow; only the default `GITHUB_TOKEN` is used.
 3. **Merge it** (squash). The CI run for that merge does it all in one run, because a tag or release created with
    `GITHUB_TOKEN` would not start another workflow:
    - `release-please` creates the `vX.Y.Z` tag and the GitHub release with the changelog section as notes;
-   - `image` builds `linux/amd64` and `linux/arm64`, smoke-tests (`/api/health` answers with the new version) and
+   - `image` checks out exactly the tagged commit (not the run's `github.sha`, which can be a later push when runs
+     queue up), builds `linux/amd64` and `linux/arm64`, smoke-tests (`/api/health` answers with the new version) and
      scans both, then pushes `X.Y.Z`, `X.Y`, `latest` (and `X` from 1.0) plus `main` and `sha-…`, with SBOM and
      provenance attestations;
    - `release assets (SBOM)` attaches `homegantry-X.Y.Z-linux-amd64.spdx.json` and `…-linux-arm64.spdx.json` to the

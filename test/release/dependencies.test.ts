@@ -7,6 +7,7 @@ import { checkPrTitle } from '../../scripts/pr-title.js';
 interface Update {
   'package-ecosystem': string;
   directory: string;
+  'open-pull-requests-limit'?: number;
   schedule: { interval: string };
   'commit-message'?: { prefix: string; 'prefix-development'?: string; include?: string };
   groups?: Record<
@@ -44,6 +45,17 @@ describe('Dependabot', () => {
         'update-types': ['minor', 'patch'],
       });
     }
+  });
+
+  it('groups npm major updates into one PR', () => {
+    expect(Object.values(byEcosystem('npm').groups ?? {})).toContainEqual({
+      patterns: ['*'],
+      'update-types': ['major'],
+    });
+  });
+
+  it.each(['npm', 'docker', 'github-actions'])('keeps at most 5 open %s PRs', (name) => {
+    expect(byEcosystem(name)['open-pull-requests-limit']).toBe(5);
   });
 
   it.each(['docker', 'github-actions'])('groups all %s updates into one PR', (name) => {

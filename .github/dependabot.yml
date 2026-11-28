@@ -1,8 +1,9 @@
 # Dependency updates: weekly, grouped, with Conventional Commit titles (the PR-title check and
 # release-please read them). Why Dependabot and not Renovate: docs/DECISIONS.md.
 #
-# Minor and patch updates arrive as one PR per group; a major update gets its own PR so it can be
-# reviewed (and its changelog read) on its own, e.g. ESLint 10 (#12).
+# Minor and patch updates arrive as one PR per group. Major updates are grouped per ecosystem too
+# (one PR per ecosystem, at most 5 open PRs each): ten single major PRs at once were too many to
+# review, and they are upgraded deliberately in a milestone, e.g. ESLint 10 (#12).
 version: 2
 updates:
   # Runtime dependencies are released as fixes ("fix(deps): ..."): they change the image.
@@ -12,7 +13,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     commit-message:
       prefix: fix
       prefix-development: chore
@@ -24,6 +25,9 @@ updates:
       development:
         dependency-type: development
         update-types: [minor, patch]
+      major:
+        patterns: ['*']
+        update-types: [major]
 
   # Base images (pinned by digest in the Dockerfiles). A new digest brings OS and Node fixes into
   # the image, so these are released as fixes too.
@@ -32,6 +36,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    open-pull-requests-limit: 5
     commit-message:
       prefix: fix
       include: scope
@@ -45,6 +50,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    open-pull-requests-limit: 5
     commit-message:
       prefix: ci
       include: scope
