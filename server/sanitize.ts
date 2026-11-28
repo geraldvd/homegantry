@@ -13,6 +13,7 @@ import type {
   ServiceHealth,
   StackConfig,
 } from './types.js';
+import { config } from './config.js';
 import { iconSource, type IconSource } from './icons.js';
 import { safeIcon, safeServiceUrl } from './urls.js';
 import { version } from './version.js';
@@ -58,14 +59,22 @@ function publicIcon(value: unknown): string {
   return iconSource.mode === 'off' && /^https?:/i.test(icon) ? '' : icon;
 }
 
-/** What the client needs to build icon URLs and show the version (`GET /api/ui-config`). */
-export function publicUiConfig(source: IconSource = iconSource): {
+/**
+ * What the client needs to build icon URLs, show the version and the demo banner
+ * (`GET /api/ui-config`). `demo` is only present in demo mode.
+ */
+export function publicUiConfig(
+  source: IconSource = iconSource,
+  demo: boolean = config.demo,
+): {
   icons: IconSource;
   version: string;
+  demo?: true;
 } {
   return {
     icons: source.mode === 'off' ? { mode: 'off' } : { mode: source.mode, baseUrl: source.baseUrl },
     version,
+    ...(demo ? { demo: true as const } : {}),
   };
 }
 

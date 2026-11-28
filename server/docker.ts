@@ -1,6 +1,7 @@
 import Dockerode from 'dockerode';
 import { EventEmitter } from 'node:events';
 import { config } from './config.js';
+import { demoDockerClient } from './demo/docker.js';
 import { repositoryName } from './image-ref.js';
 import {
   findKnownService,
@@ -32,7 +33,8 @@ export function createDockerClient(): Dockerode {
   return new Dockerode({ socketPath: config.dockerSocket });
 }
 
-let docker: DockerClient = createDockerClient();
+// Demo mode never creates a Dockerode client, so no socket or TCP connection is ever opened.
+let docker: DockerClient = config.demo ? demoDockerClient() : createDockerClient();
 
 /** Replace the Docker client (used by tests and the dev fixture; no real socket needed). */
 export function setDockerClient(client: DockerClient): void {

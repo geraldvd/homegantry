@@ -156,7 +156,12 @@ export function securitySummary(): { errors: string[]; info: string[] } {
   for (const entry of trustedProxies.invalid) {
     errors.push(`HOMEGANTRY_TRUSTED_PROXIES: ignoring invalid entry "${entry}"`);
   }
-  if (config.readonly) {
+  if (config.demo) {
+    info.push(
+      'demo mode (HOMEGANTRY_DEMO=true): made-up example lab, no Docker, Traefik or health-check ' +
+        'requests, nothing stored; editing is disabled',
+    );
+  } else if (config.readonly) {
     info.push('read-only mode (HOMEGANTRY_READONLY=true): editing is disabled');
   } else if (!authMethods.token && !authMethods.header) {
     info.push(`editing is disabled: ${ENABLE_HINT}`);
