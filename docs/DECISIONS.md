@@ -249,3 +249,8 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
   docs use `:latest` now that 0.3.0 contains demo mode. — Hosting one is optional; the one-line local demo covers it.
 - 2026-11-28 — Dependabot after M6: merge green minor updates; close the major-version PRs (the npm "major" group and
   vite 8) and upgrade them in a later milestone. — They fail CI and need code changes, not a version bump.
+- 2026-11-28 — Docs domain: the GitHub Pages site moves to the custom domain <https://homegantry.com/> (apex, with
+  `www` redirecting), and CI builds it with `DOCS_BASE=/`. The old address `geraldvd.github.io/homegantry/` redirects
+  there automatically. The domain is verified on the GitHub account to prevent takeover, and HTTPS is enforced.
+  Supersedes "No custom domain for now" in the M6 gate entry. — The project owns the domain; one stable address for
+  the README, the launch post and awesome-selfhosted.

@@ -12,8 +12,8 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
       and `examples/compose.demo.yaml` use `:latest` for the demo.
 - [ ] **Release notes current:** the GitHub release for that version shows the changelog and the two SBOM files
       (`gh release view vX.Y.Z -R geraldvd/homegantry`).
-- [x] **Docs readable by the public.** Published on GitHub Pages at <https://geraldvd.github.io/homegantry/>
-      (decided at the M6 gate; `homegantry.com` is not pointed there yet, see DECISIONS).
+- [x] **Docs readable by the public.** Published on GitHub Pages at <https://homegantry.com/>
+      (GitHub Pages, custom domain since 2026-11-28; see DECISIONS).
 - [ ] **Public demo running** (optional but recommended): `examples/compose.demo.yaml` behind a reverse proxy with
       TLS, as in [Hosting a public demo](../guide/demo.md#hosting-a-public-demo). Then replace "_Public demo: coming
       soon._" in the README with the link, and use it as `demo_url` on awesome-selfhosted.
@@ -31,7 +31,7 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
 > Homelab dashboard that builds itself from your running Docker containers: recognises 200+ services, Traefik links
 > and exposure badges, health checks. No YAML to maintain, read-only by default.
 
-**Website:** <https://geraldvd.github.io/homegantry/> (the public docs site).
+**Website:** <https://homegantry.com/> (the public docs site).
 
 **Topics** (lower case, max. 20):
 

@@ -16,7 +16,7 @@ export const MIN_TOKEN_LENGTH = 24;
 
 // ---- trusted proxies ----
 
-/** `::ffff:192.168.1.10` → `192.168.1.10`; strips IPv6 zone ids. */
+/** `::ffff:192.168.1.100` → `192.168.1.100`; strips IPv6 zone ids. */
 export function normaliseIp(ip: string | undefined): string {
   if (!ip) return '';
   const noZone = ip.split('%')[0]!;

@@ -78,7 +78,7 @@ Needs Docker Engine 20.10+ and Compose v2; images for `linux/amd64` and `linux/a
 
 ## Learn more
 
-The full documentation, with search: **<https://geraldvd.github.io/homegantry/>**. The same pages as Markdown:
+The full documentation, with search: **<https://homegantry.com/>**. The same pages as Markdown:
 
 - [Comparison](docs/guide/comparison.md) — how HomeGantry differs from other dashboards, and its limits
 - [Migrating from Homepage](docs/guide/migrating-from-homepage.md) — label mapping, `services.yaml`, side-by-side run
