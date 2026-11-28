@@ -263,6 +263,12 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
   the rule finds the next ones too. Tool images with a suffix (`redis-exporter`, `postgres-backup`) stay
   unrecognised, as decided for #13 c. Distinct products built on PostgreSQL (PostGIS, pgvector, TimescaleDB) get
   explicit patterns instead of a fuzzier rule.
+- 2026-11-28 — The bundle-prefix variant only applies to knowledge-base entries with `infrastructure: true` (review
+  of #94). — Bundles prefix their databases and caches (`aio-redis`, `aio-postgresql`), but for an app name the
+  same shape is usually another product: `bitnami/schema-registry` and `apicurio/apicurio-registry` are not the
+  Docker Registry, `webdevops/php-nginx` and `tiangolo/uwsgi-nginx` not Nginx. Alternative: an allow-list of bundle
+  prefixes (`aio`, `docker`); rejected because it needs a code change for every new bundle, while the infrastructure
+  flag is already in the data.
 - 2026-11-28 — Nextcloud All-in-One (M7): `aio-apache` is Nextcloud (it serves the web UI), the master container
   (`nextcloud/all-in-one`) is its own entry "Nextcloud AIO", and every other `aio-*` container is "Nextcloud AIO
   component" (infrastructure), except the database and cache, which match PostgreSQL and Redis. `nextcloud/all-in-one`

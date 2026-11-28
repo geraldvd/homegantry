@@ -130,6 +130,15 @@ describe('imageMatches', () => {
       expect(imageMatchQuality(pattern, image)).toBeUndefined();
     });
 
+    it('the bundle prefix can be switched off (the knowledge base does so for apps)', () => {
+      const off = { bundlePrefix: false };
+      expect(imageMatchQuality('registry', 'bitnami/schema-registry', off)).toBeUndefined();
+      expect(imageMatchQuality('nginx', 'webdevops/php-nginx', off)).toBeUndefined();
+      // Exact matches and vendor variants are not affected.
+      expect(imageMatchQuality('registry', 'library/registry', off)).toBe('exact');
+      expect(imageMatchQuality('example/app', 'example-hq/app', off)).toBe('variant');
+    });
+
     it('an exact repository is a better match than a variant', () => {
       expect(imageMatchQuality('redis', 'bitnami/redis')).toBe('exact');
       expect(imageMatchQuality('nextcloud/all-in-one', 'nextcloud/all-in-one')).toBe('exact');

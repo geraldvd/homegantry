@@ -92,6 +92,32 @@ describe('knowledge base M7: every image of items 1–2 matches the right entry'
   });
 });
 
+describe('knowledge base M7: the bundle prefix only applies to infrastructure entries', () => {
+  // Review of #94: `<word>-<library name>` is a bundled database or cache (aio-redis), but for an
+  // app name it is usually a different product (schema-registry, php-nginx).
+  it.each([
+    'bitnami/schema-registry:7',
+    'apicurio/apicurio-registry:3',
+    'confluentinc/cp-schema-registry:7.7.0',
+    'webdevops/php-nginx:8.3',
+    'trafex/php-nginx:latest',
+    'tiangolo/uwsgi-nginx:python3.12',
+    'example/blog-ghost:1',
+    'example/site-wordpress:1',
+    'example/php-httpd:1',
+  ])('%s is not recognised', (image) => {
+    expect(findByImage(image)).toBeUndefined();
+  });
+
+  it.each([
+    ['ghcr.io/nextcloud-releases/aio-redis:latest', 'Redis'],
+    ['ghcr.io/nextcloud-releases/aio-postgresql:latest', 'PostgreSQL'],
+    ['example/docker-redis:7', 'Redis'],
+  ])('%s still matches %s', (image, name) => {
+    expect(findByImage(image)?.name).toBe(name);
+  });
+});
+
 describe('knowledge base M7: infrastructure and one-shot helpers stay hidden', () => {
   const base = { id: 'abc', name: 'container', state: 'running', labels: {}, ports: [] };
 

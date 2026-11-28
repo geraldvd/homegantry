@@ -44,6 +44,10 @@ const QUALITY_SCORE = { exact: 2000, variant: 1000, glob: 0 } as const;
 /**
  * The entry with the most specific matching pattern: an exact repository before a variant
  * (vendor organisation, bundle prefix) before a glob, then the longest pattern.
+ *
+ * The bundle prefix (`aio-redis` is Redis) only applies to infrastructure entries: a bundled
+ * database or cache keeps its name, but `<word>-<app>` is usually another product
+ * (`schema-registry`, `php-nginx`).
  */
 export function findByImage(image: string): KnownService | undefined {
   return bestImageMatch(knownServices, image);
@@ -64,8 +68,9 @@ export function findPartOfByImage(image: string): string | undefined {
 function bestImageMatch(entries: readonly KnownService[], image: string): KnownService | undefined {
   let best: { entry: KnownService; score: number } | undefined;
   for (const entry of entries) {
+    const bundlePrefix = entry.infrastructure === true;
     for (const pattern of entry.patterns) {
-      const quality = imageMatchQuality(pattern, image);
+      const quality = imageMatchQuality(pattern, image, { bundlePrefix });
       if (!quality) continue;
       const score = QUALITY_SCORE[quality] + pattern.length;
       if (!best || score > best.score) best = { entry, score };

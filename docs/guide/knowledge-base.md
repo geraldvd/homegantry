@@ -83,8 +83,10 @@ A pattern names a whole repository. Registry, tag and digest are handled for you
   separators are ignored, and one suffix such as `-releases`, `-app`, `-io`, `-hq`, `-org`, `inc` or `-labs` may be
   added or left out (`nextcloud-releases/all-in-one` matches `nextcloud/all-in-one`).
 - **Bundle prefix:** a one-segment (library) pattern also matches the image name behind a one-word prefix, below a
-  namespace (`nextcloud-releases/aio-postgresql` matches `postgresql`). A suffix never matches: `redis-exporter` is
-  a different tool.
+  namespace (`nextcloud-releases/aio-postgresql` matches `postgresql`). This only applies to `infrastructure: true`
+  entries (databases, caches): for an app, `<word>-<name>` is usually another product (`bitnami/schema-registry` is
+  not the Docker Registry, `webdevops/php-nginx` is not Nginx). A suffix never matches: `redis-exporter` is a
+  different tool.
 - `*` is an explicit glob and stays within one path segment.
 - If several entries match, the most specific pattern wins: an exact repository, then a variant, then a glob; among
   those the longest pattern.

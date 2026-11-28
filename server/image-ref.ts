@@ -107,6 +107,8 @@ const BUNDLE_PREFIX = /^[a-z0-9]+-(.+)$/;
 export function imageMatchQuality(
   pattern: string,
   image: string,
+  /** `bundlePrefix: false` turns the bundle-prefix variant off (the knowledge base does so for apps). */
+  options: { bundlePrefix?: boolean } = {},
 ): 'exact' | 'variant' | 'glob' | undefined {
   const ref = parseImageRef(image);
   const want = parseImageRef(pattern);
@@ -143,7 +145,7 @@ export function imageMatchQuality(
   }
 
   // A library image (one segment, any registry) behind a bundle prefix, below a namespace.
-  if (wanted.length === 1 && !pinned && segments.length > 1) {
+  if (options.bundlePrefix !== false && wanted.length === 1 && !pinned && segments.length > 1) {
     const rest = BUNDLE_PREFIX.exec(segments[segments.length - 1]!)?.[1];
     if (rest === want.path) return 'variant';
   }
