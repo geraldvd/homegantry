@@ -12,6 +12,16 @@ const config = readJson('release-please-config.json') as {
 };
 const manifest = readJson('.release-please-manifest.json') as Record<string, string>;
 const root = config.packages['.']!;
+/** "0.0.0" until release-please merges its first release PR, then the released version. */
+const released = manifest['.']!;
+const neverReleased = released === '0.0.0';
+
+const semver = (v: string) => v.split('.').map(Number);
+const compareSemver = (a: string, b: string) => {
+  const [x, y] = [semver(a), semver(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i]! - y[i]!;
+  return 0;
+};
 
 /** Mirrors release-please's version-header search (src/updaters/changelog.ts). */
 const RELEASE_PLEASE_HEADER = /\n###? v?[0-9[]/s;
@@ -31,10 +41,18 @@ describe('release-please', () => {
 
   it('makes the first release exactly 0.2.0', () => {
     // A manifest version of 0.0.0 means "never released": release-please then uses
-    // initial-version instead of bumping, whatever the commit types are.
-    expect(manifest).toEqual({ '.': '0.0.0' });
+    // initial-version instead of bumping, whatever the commit types are. On the release
+    // PR itself and after it is merged, the manifest holds the released version, which
+    // must match package.json.
+    expect(Object.keys(manifest)).toEqual(['.']);
     expect(root['initial-version']).toBe('0.2.0');
-    expect(pkg.version).toBe('0.2.0');
+    if (neverReleased) {
+      expect(pkg.version).toBe('0.2.0');
+    } else {
+      expect(released).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(compareSemver(released, '0.2.0')).toBeGreaterThanOrEqual(0);
+      expect(pkg.version).toBe(released);
+    }
   });
 
   it('starts the first changelog after the last pre-release-engineering commit', () => {
@@ -74,10 +92,22 @@ describe('CHANGELOG.md', () => {
     // Without one, release-please would demote "# Changelog" and add a second header.
     const index = changelog.search(RELEASE_PLEASE_HEADER);
     expect(index).toBeGreaterThan(0);
-    expect(changelog.slice(index)).toMatch(/^\n### 0\.2\.0 /);
+    // Before the first release that is the hand-written 0.2.0 summary; afterwards it is
+    // the newest generated entry, which must be the released version.
+    const expected = neverReleased
+      ? /^\n### 0\.2\.0 /
+      : new RegExp(`^\\n## \\[?${released.replace(/\./g, '\\.')}[\\] ]`);
+    expect(changelog.slice(index)).toMatch(expected);
   });
 
   it('has no version section that was not released yet', () => {
-    expect(changelog).not.toMatch(/\n## \[?\d/);
+    const versions = [...changelog.matchAll(/\n## \[?(\d+\.\d+\.\d+)/g)].map((m) => m[1]!);
+    if (neverReleased) {
+      expect(versions).toEqual([]);
+    } else {
+      for (const version of versions) {
+        expect(compareSemver(version, released), version).toBeLessThanOrEqual(0);
+      }
+    }
   });
 });
