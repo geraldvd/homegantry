@@ -3,86 +3,92 @@
 [![CI](https://github.com/geraldvd/homegantry/actions/workflows/ci.yml/badge.svg)](https://github.com/geraldvd/homegantry/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Auto-discovering Docker homelab dashboard with real-time updates.**
+**A homelab dashboard that builds itself from your running Docker containers: no YAML to maintain.**
 
-HomeGantry watches your Docker daemon for running containers, matches them against a built-in knowledge base of 200+ services, and presents them in a clean dashboard — no manual configuration required.
+HomeGantry reads Docker (and optionally Traefik), recognises 200+ self-hosted services by their image, and shows
+each one with its link, icon, health status and whether it is public, behind SSO or private. Labels and the UI are
+only for exceptions. Read-only by default, one small container.
 
-> **Status: pre-1.0, under active development.** Expect breaking changes between releases. See the
-> [roadmap](docs/MISSION.md#how-it-is-built).
-
-![HomeGantry dashboard showing auto-discovered services grouped by category](docs/public/screenshot.png)
-
-<sub>Screenshot from dev mode with example containers (`npm run dev:fixture`).</sub>
-
-## Features
-
-- **Auto-discovery** — Detects running Docker containers and identifies them from a knowledge base of 200+ services
-- **Easy to extend** — One small YAML file per service; editors see which images are not recognised yet
-- **Icons your way** — dashboard-icons from a CDN, your own mirror, or off (no external requests)
-- **Real-time updates** — Server-Sent Events push changes instantly, no polling or page refresh
-- **Traefik discovery** — Reads router labels, or the optional Traefik API to also find non-Docker services (Proxmox, a NAS, ...)
-- **Exposure badges** — Shows whether a service is public, behind SSO or private (LAN/VPN only), derived from its Traefik middlewares
-- **Health checks** — One clear status per card (up, down, running, stopped), with a per-service opt-out in the UI or a label
-- **Fast search** — Press `/`, type, press Enter: matches names, descriptions, categories, stacks and hosts; bookmarkable (`?q=`)
-- **Keyboard friendly** — Arrow keys between cards, Enter to open, `e` to edit, `?` for all shortcuts
-- **Grouping** — By category, Compose stack or URL host, with collapsible groups
-- **Phones and tablets** — Usable from 360 px wide, with 44 px touch targets and full-screen dialogs
-- **Homepage compatibility** — Reads `homepage.*` Docker labels for easy migration from [Homepage](https://gethomepage.dev/)
-- **Stack management** — Group services by Docker Compose project, toggle visibility per-stack
-- **Manual services** — Add non-Docker services to the dashboard through the UI
-- **Customizable** — Override names, icons, categories, and URLs per-service
-- **Dark mode glass-morphism UI** — Responsive grid and list layouts
+![HomeGantry in demo mode: services grouped by category with health and exposure badges](docs/public/demo-desktop.png)
 
 <p>
-  <img src="docs/public/m4-search.png" alt="Search results" width="49%" />
-  <img src="docs/public/m4-phone.png" alt="Dashboard on a phone" width="22%" />
+  <img src="docs/public/m4-search.png" alt="Search results for 'media'" width="62%" />
+  <img src="docs/public/demo-phone.png" alt="HomeGantry on a phone" width="22%" />
 </p>
 
-## Quick Start
+<sub>Screenshots from demo mode: a made-up lab with `example.com` hosts.</sub>
+
+> **Status: pre-1.0** (first release 0.2.0). Expect breaking changes between minor versions; see the
+> [CHANGELOG](CHANGELOG.md).
+
+## Try it in 60 seconds
+
+**Just look** — the demo needs no Docker socket and changes nothing:
+
+```bash
+docker run --rm -p 3000:3000 -e HOMEGANTRY_DEMO=true ghcr.io/geraldvd/homegantry:main
+```
+
+Open [http://localhost:3000](http://localhost:3000). (Demo mode is new; after the next release use `:latest`.)
+_Public demo: coming soon._
+
+**On your own lab** — save as `compose.yaml` and run `docker compose up -d`:
 
 ```yaml
-# docker-compose.yml
 services:
   homegantry:
-    image: ghcr.io/geraldvd/homegantry:latest
+    image: ghcr.io/geraldvd/homegantry:0.2
     ports:
       - '3000:3000'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - homegantry_data:/data
     environment:
-      - HOMEGANTRY_HOST=192.168.1.100
+      - HOMEGANTRY_HOST=192.168.1.100 # your Docker host's address, for links to published ports
     restart: unless-stopped
 
 volumes:
   homegantry_data:
 ```
 
-```bash
-docker compose up -d
-```
+Your containers appear at [http://localhost:3000](http://localhost:3000) without further configuration. For a
+setup you keep, use the [read-only socket proxy](examples/compose.socket-proxy.yaml) instead of mounting the socket.
+Needs Docker Engine 20.10+ and Compose v2; images for `linux/amd64` and `linux/arm64`.
 
-Open [http://localhost:3000](http://localhost:3000).
+## Features
 
-> **Requirements:** Docker Engine 20.10+ and Docker Compose v2. No reverse proxy needed — Traefik integration is optional. See the [Getting Started](https://homegantry.com/guide/getting-started) guide for details.
+- **Zero-config discovery** — every running Compose container, recognised from a knowledge base of 200+ services
+  (name, icon, category); one small YAML file per service to add more
+- **Traefik aware** — links from router rules or the Traefik API, which also finds non-Docker services (a NAS,
+  Proxmox, ...)
+- **Exposure badges** — Public, SSO or Private, derived from each route's Traefik middlewares
+- **Health checks** — one clear status per card (Up, Down, TLS error, Stopped), opt-out per service
+- **Fast search and keyboard navigation** — `/` to search, arrows between cards, Enter to open, `?` for shortcuts
+- **Grouping** — by category, Compose stack or host, with collapsible groups; usable from 360 px wide
+- **Real-time** — Server-Sent Events, no polling or page refresh
+- **Homepage compatible** — reads `homepage.*` labels, so you can [migrate](docs/guide/migrating-from-homepage.md)
+  gradually
+- **Manual services and overrides** — add anything that is not a container, rename or hide what is
+- **Secure by default** — read-only unless you unlock editing; the API never returns env vars, mounts or
+  secret-looking labels; HomeGantry never starts, stops or removes containers
+- **Icons your way** — dashboard-icons from a CDN, your own mirror, or off (no external requests)
 
-### Image tags and versions
+**What it does not do:** widgets that call service APIs, several Docker hosts, user accounts. See the
+[comparison with Homepage, Homarr, Dashy, Glance and Heimdall](docs/guide/comparison.md).
 
-Images for `linux/amd64` and `linux/arm64` (Raspberry Pi and other 64-bit ARM boards) are on
-`ghcr.io/geraldvd/homegantry`:
+## Learn more
 
-| Tag                    | What it is                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `0.2` (recommended)    | The newest `0.2.x` release: fixes, no breaking changes. Pin this one.          |
-| `0.2.0`                | Exactly that release.                                                          |
-| `latest`               | The newest release. Moves only on a release, never on a plain merge to `main`. |
-| `main`, `sha-<commit>` | Development builds of `main`. Not for production.                              |
-
-Before 1.0, a new minor version (`0.3.0`) may contain breaking changes: read the [CHANGELOG](CHANGELOG.md) before
-moving to it. Each [GitHub release](https://github.com/geraldvd/homegantry/releases) has its notes and the SBOM of
-its image; every image is scanned for known vulnerabilities and carries SBOM and provenance attestations. The
-running version is shown in the dashboard footer and in `GET /api/health`. Details:
-[Releases and upgrading](https://homegantry.com/guide/releases).
+- [Comparison](docs/guide/comparison.md) — how HomeGantry differs from other dashboards, and its limits
+- [Migrating from Homepage](docs/guide/migrating-from-homepage.md) — label mapping, `services.yaml`, side-by-side run
+- [Security model](docs/guide/security.md) — who can read and edit, socket proxy, forward auth, what the API never
+  returns ([report a vulnerability](SECURITY.md))
+- [Demo mode](docs/guide/demo.md) — try it without Docker, or host a public demo
+- [Getting started](docs/guide/getting-started.md) · [Configuration](docs/guide/configuration.md) ·
+  [Docker labels](docs/guide/docker-labels.md) · [Knowledge base](docs/guide/knowledge-base.md) ·
+  [Traefik](docs/guide/traefik.md) · [Health checks](docs/guide/health-checks.md) ·
+  [Using the dashboard](docs/guide/using-the-dashboard.md)
+- [Deployment](docs/guide/deployment.md) · [Reverse proxy](docs/guide/reverse-proxy.md) ·
+  [Releases and upgrading](docs/guide/releases.md)
 
 ## Security
 
@@ -94,12 +100,8 @@ manual services, stacks, settings) is refused until you enable editing with one 
 - `HOMEGANTRY_AUTH_HEADER` + `HOMEGANTRY_TRUSTED_PROXIES`: let your forward-auth proxy (Authelia, Authentik, ...) tell
   HomeGantry who is signed in.
 
-`HOMEGANTRY_READONLY=true` switches editing off completely. The API never returns container env vars, mounts or
-secret-looking labels, and HomeGantry never starts, stops or removes containers. For the Docker socket we recommend a
-read-only socket proxy ([`examples/compose.socket-proxy.yaml`](examples/compose.socket-proxy.yaml)).
-
-Details: [Security model](https://homegantry.com/guide/security). To report a vulnerability, see
-[SECURITY.md](SECURITY.md).
+`HOMEGANTRY_READONLY=true` switches editing off completely. Details: [Security model](docs/guide/security.md). To
+report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Configuration
 
@@ -120,12 +122,26 @@ Details: [Security model](https://homegantry.com/guide/security). To report a vu
 | `HOMEGANTRY_TRAEFIK_API_URL` | _(empty)_    | Traefik API for discovery (e.g. `http://traefik:8080`)         |
 | `HOMEGANTRY_EXPOSURE_MAP`    | _(empty)_    | Middleware-to-exposure mapping (`my-sso=sso,office-*=private`) |
 | `HOMEGANTRY_HEALTHCHECK`     | `true`       | HTTP health checks                                             |
+| `HOMEGANTRY_DEMO`            | `false`      | Demo mode: made-up lab, no Docker or Traefik, read-only        |
 
-See the [full configuration reference](https://homegantry.com/guide/configuration) for all options.
+All options: [configuration reference](docs/guide/configuration.md).
 
-## Docker Labels
+### Image tags
 
-Control how services appear on the dashboard using container labels:
+| Tag                    | What it is                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `0.2` (recommended)    | The newest `0.2.x` release: fixes, no breaking changes. Pin this one.          |
+| `0.2.0`                | Exactly that release.                                                          |
+| `latest`               | The newest release. Moves only on a release, never on a plain merge to `main`. |
+| `main`, `sha-<commit>` | Development builds of `main`. Not for production.                              |
+
+Each [GitHub release](https://github.com/geraldvd/homegantry/releases) has its notes and the SBOM of its image;
+every image is scanned for known vulnerabilities and carries SBOM and provenance attestations. Details:
+[Releases and upgrading](docs/guide/releases.md).
+
+## Docker labels
+
+Labels are optional overrides:
 
 ```yaml
 labels:
@@ -135,24 +151,7 @@ labels:
   homegantry.category: 'Media'
 ```
 
-Homepage labels (`homepage.name`, `homepage.href`, etc.) are also supported. See the [Docker Labels](https://homegantry.com/guide/docker-labels) documentation.
-
-## Documentation
-
-Full documentation is available at [homegantry.com](https://homegantry.com).
-
-- [Getting Started](https://homegantry.com/guide/getting-started) — Requirements and quick start
-- [Using the Dashboard](https://homegantry.com/guide/using-the-dashboard) — Search, shortcuts, grouping, mobile
-- [Configuration](https://homegantry.com/guide/configuration) — Environment variables reference
-- [Docker Labels](https://homegantry.com/guide/docker-labels) — Controlling service display
-- [Knowledge Base](https://homegantry.com/guide/knowledge-base) — Matching rules and adding a service
-- [Traefik Discovery](https://homegantry.com/guide/traefik) — Traefik API, exposure badges and mapping
-- [Health Checks](https://homegantry.com/guide/health-checks) — HTTP status per service
-- [Deployment](https://homegantry.com/guide/deployment) — Production deployment guides
-- [Releases and Upgrading](https://homegantry.com/guide/releases) — Image tags, changelog, upgrading, SBOM
-- [Reverse Proxy](https://homegantry.com/guide/reverse-proxy) — Traefik, Nginx, and Caddy examples
-- [Security Model](https://homegantry.com/guide/security) — Read-only default, editing, socket proxy
-- [Contributing](https://homegantry.com/guide/contributing) — Development setup and project structure
+Homepage labels (`homepage.name`, `homepage.href`, ...) are read too. See [Docker labels](docs/guide/docker-labels.md).
 
 ## Development
 
@@ -163,10 +162,10 @@ npm install
 npm run dev
 ```
 
-This starts both the Express backend and Vite dev server. The frontend is available at `http://localhost:5173` with hot module replacement.
-
-Run the checks with `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. No Docker? `npm run dev:fixture`
-serves a fake example lab. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+This starts the Express backend and the Vite dev server (`http://localhost:5173`, hot reload). No Docker?
+`npm run dev:fixture` serves the example lab. Checks: `npm run typecheck`, `npm run lint`, `npm test`,
+`npm run build`. See [CONTRIBUTING.md](CONTRIBUTING.md); the project's direction is in
+[MISSION.md](docs/MISSION.md) and its decisions in [DECISIONS.md](docs/DECISIONS.md).
 
 ## License
 
