@@ -239,3 +239,13 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
   (`homegantry.com`) is not publicly readable today, so launch visitors could not open the docs; the VitePress
   build already runs in CI, so publishing is one deploy job. Alternative: keep docs in the repository only (works,
   but no search and VitePress-only syntax such as `:::` and `<<<` renders plainly on GitHub).
+- 2026-11-28 — Public docs site (M6 gate): the VitePress site is published on GitHub Pages at
+  <https://geraldvd.github.io/homegantry/>. The `docs` CI job builds it on every run (the build check on pull requests
+  stays); on pushes to `main`, which includes every release, it uploads the build and the `pages` job deploys it with
+  `actions/deploy-pages`. CI builds with `DOCS_BASE=/homegantry/`; self-hosted builds (`Dockerfile.docs`) keep `/`. No
+  custom domain for now: `homegantry.com` stays as it is until the maintainer decides. Supersedes the 2026-11-16 entry
+  ("not deployed to GitHub Pages"). — Launch visitors need readable docs with search; the build already ran in CI.
+- 2026-11-28 — No public demo at launch (M6 gate); the README keeps "Public demo: coming soon". Demo commands in the
+  docs use `:latest` now that 0.3.0 contains demo mode. — Hosting one is optional; the one-line local demo covers it.
+- 2026-11-28 — Dependabot after M6: merge green minor updates; close the major-version PRs (the npm "major" group and
+  vite 8) and upgrade them in a later milestone. — They fail CI and need code changes, not a version bump.

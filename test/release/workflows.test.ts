@@ -99,6 +99,21 @@ describe('ci.yml triggers', () => {
   it('keeps the docs build', () => {
     expect(ci.jobs.docs!.steps.some((s) => s.run === 'npm run docs:build')).toBe(true);
   });
+
+  it('publishes the docs to GitHub Pages from pushes to main only', () => {
+    const docs = ci.jobs.docs!;
+    const build = docs.steps.find((s) => s.run === 'npm run docs:build')!;
+    expect(build.env?.DOCS_BASE).toBe('/homegantry/');
+    const upload = docs.steps.find(usesAction('actions/upload-pages-artifact'))!;
+    expect(upload.if).toBe("github.event_name == 'push'");
+    expect(upload.with?.path).toBe('docs/.vitepress/dist');
+
+    const pages = ci.jobs.pages!;
+    expect(pages.needs).toBe('docs');
+    expect(pages.if).toBe("github.event_name == 'push'");
+    expect(pages.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
+    expect(pages.steps.some(usesAction('actions/deploy-pages'))).toBe(true);
+  });
 });
 
 describe('ci.yml release-please', () => {
