@@ -120,6 +120,10 @@ write would: `401` when editing is enabled but the request is not authorised, `4
 `HOMEGANTRY_READONLY=true`. Hidden services are not secret by design, but a read-only visitor should see exactly what
 the dashboard shows and nothing more.
 
+[Helpers](/guide/using-the-dashboard#helpers) are part of their app's card, so a read-only visitor sees each helper's
+name, container name and status on that card. This includes infrastructure (databases, caches) that the dashboard
+hides when it is not part of an app.
+
 The knowledge-base coverage report (`GET /api/kb/coverage`) follows the same rule. It returns counts and image
 repositories only: no tags, labels, environment or other container details.
 
