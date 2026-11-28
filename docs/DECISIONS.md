@@ -228,3 +228,14 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
   must run from the published image, which only contains the built server; one source keeps the demo, the tests and
   the screenshots showing the same lab. `dev:fixture` still runs the real Traefik client and HTTP checks against
   local fake servers; demo mode does not.
+- 2026-11-28 — Screenshots are regenerated with `npm run screenshots` (`scripts/screenshots.ts`), which drives a
+  locally installed Chromium over the Chrome DevTools Protocol using Node's built-in `WebSocket`. No npm dependency
+  (runtime or dev) is added; the script is a manual dev tool, not run in CI. — Playwright or Puppeteer would add a
+  large dev dependency plus a browser download for eight pictures. It also checks that no page scrolls sideways at
+  360 and 820 px.
+- 2026-11-28 — Public docs site: **recommended yes**, to be confirmed at the M6 gate. Build the existing VitePress
+  site in CI and publish it at a public address (GitHub Pages with the `homegantry.com` domain, or the current host
+  made public). Until then the README links to the Markdown docs in the repository, which always work. — The site
+  (`homegantry.com`) is not publicly readable today, so launch visitors could not open the docs; the VitePress
+  build already runs in CI, so publishing is one deploy job. Alternative: keep docs in the repository only (works,
+  but no search and VitePress-only syntax such as `:::` and `<<<` renders plainly on GitHub).
