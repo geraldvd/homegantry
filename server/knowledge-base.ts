@@ -46,8 +46,24 @@ const QUALITY_SCORE = { exact: 2000, variant: 1000, glob: 0 } as const;
  * (vendor organisation, bundle prefix) before a glob, then the longest pattern.
  */
 export function findByImage(image: string): KnownService | undefined {
+  return bestImageMatch(knownServices, image);
+}
+
+/**
+ * M7: the app an image belongs to, from the most specific `partOf` entry whose pattern matches,
+ * even when a more specific entry names the image (`aio-postgresql` is PostgreSQL, and part of
+ * Nextcloud through the `aio-*` entry).
+ */
+export function findPartOfByImage(image: string): string | undefined {
+  return bestImageMatch(
+    knownServices.filter((e) => e.partOf),
+    image,
+  )?.partOf;
+}
+
+function bestImageMatch(entries: readonly KnownService[], image: string): KnownService | undefined {
   let best: { entry: KnownService; score: number } | undefined;
-  for (const entry of knownServices) {
+  for (const entry of entries) {
     for (const pattern of entry.patterns) {
       const quality = imageMatchQuality(pattern, image);
       if (!quality) continue;

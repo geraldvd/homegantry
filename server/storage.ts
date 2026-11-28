@@ -57,6 +57,7 @@ export const settingsStore = new JsonStore<DashboardSettings>('settings.json', {
   layout: 'grid',
   showStopped: config.showStopped,
   groupBy: 'category',
+  showHelpersSeparately: false,
 });
 
 export const stacksStore = new JsonStore<Record<string, StackConfig>>('stacks.json', {});

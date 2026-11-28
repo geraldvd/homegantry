@@ -12,6 +12,7 @@ import {
   isConnected,
   dockerEvents,
   rematchService,
+  rebuildServices,
   getDiscoveredStacks,
   getKbCoverage,
   getServiceLabels,
@@ -177,11 +178,9 @@ router.put(
     // #32: switching checks off removes the result now, not on the next round.
     if (body.healthcheck === false) forgetHealth(id);
 
-    // Re-match with new overrides and emit SSE
-    const updated = rematchService(id);
-    if (updated) {
-      dockerEvents.emit('service_updated', updated);
-    }
+    // Re-match with the new override; every card that changed is announced over SSE (an
+    // override can also move a helper to another card).
+    rematchService(id);
 
     res.json({ ok: true });
   },
@@ -196,11 +195,8 @@ router.delete(
     delete overrides[id];
     overridesStore.set(overrides);
 
-    // Re-match without overrides and emit SSE
-    const updated = rematchService(id);
-    if (updated) {
-      dockerEvents.emit('service_updated', updated);
-    }
+    // Re-match without the override; changed cards are announced over SSE.
+    rematchService(id);
 
     res.json({ ok: true });
   },
@@ -378,6 +374,10 @@ router.patch('/api/settings', validate({ body: settingsBody }), (req: Request, r
   const updated: DashboardSettings = { ...current, ...(req.body as Partial<DashboardSettings>) };
   settingsStore.set(updated);
   dockerEvents.emit('settings_updated', updated);
+  // M7: folding helpers on or off changes which cards exist.
+  if (Boolean(updated.showHelpersSeparately) !== Boolean(current.showHelpersSeparately)) {
+    rebuildServices();
+  }
   res.json(publicSettings(updated));
 });
 

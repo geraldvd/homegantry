@@ -8,6 +8,7 @@
 import type {
   ContainerInfo,
   DashboardSettings,
+  HelperSummary,
   ManualService,
   Service,
   ServiceHealth,
@@ -15,7 +16,7 @@ import type {
 } from './types.js';
 import { config } from './config.js';
 import { iconSource, type IconSource } from './icons.js';
-import { safeIcon, safeServiceUrl } from './urls.js';
+import { safeHttpUrl, safeIcon, safeServiceUrl } from './urls.js';
 import { version } from './version.js';
 
 const SECRET_LABEL = /password|passwd|secret|token|key|credential/i;
@@ -98,6 +99,29 @@ export function publicService(s: Service): Service {
     exposureSource: s.exposureSource,
     health: s.health ? publicHealth(s.health) : undefined,
     healthcheckDisabled: s.healthcheckDisabled === true ? true : undefined,
+    helpers: s.helpers?.length ? s.helpers.map(publicHelper) : undefined,
+    partOf: s.partOf && PART_OF.test(s.partOf) ? s.partOf : undefined,
+  });
+}
+
+const PART_OF = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
+const HELPER_STATUS = new Set<HelperSummary['status']>([
+  'running',
+  'stopped',
+  'restarting',
+  'unhealthy',
+  'completed',
+]);
+
+/** A helper folded into an app card (M7): name, icon, container name, status and its link. */
+function publicHelper(h: HelperSummary): HelperSummary {
+  return compact({
+    id: h.id,
+    name: h.name,
+    icon: publicIcon(h.icon),
+    containerName: h.containerName,
+    status: HELPER_STATUS.has(h.status) ? h.status : 'stopped',
+    url: h.url === undefined ? undefined : safeHttpUrl(h.url),
   });
 }
 
@@ -147,5 +171,6 @@ export function publicSettings(s: DashboardSettings): DashboardSettings {
     layout: s.layout,
     showStopped: s.showStopped,
     groupBy: s.groupBy,
+    showHelpersSeparately: s.showHelpersSeparately === true,
   });
 }

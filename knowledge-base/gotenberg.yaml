@@ -1,0 +1,10 @@
+name: Gotenberg
+description: API for converting documents to PDF, used by Paperless-ngx and others
+icon: gotenberg
+category: Infrastructure
+defaultPort: 3000
+patterns:
+  - gotenberg/gotenberg
+aliases:
+  - gotenberg
+infrastructure: true

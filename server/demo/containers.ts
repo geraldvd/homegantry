@@ -17,6 +17,8 @@ export function container(opts: {
   name: string;
   image: string;
   state?: string;
+  /** Docker's status text, e.g. `Up 2 hours (unhealthy)` or `Exited (0) 3 hours ago`. */
+  status?: string;
   labels?: Record<string, string>;
   project?: string | null;
   service?: string;
@@ -35,7 +37,7 @@ export function container(opts: {
     Command: '',
     Created: 0,
     State: opts.state ?? 'running',
-    Status: '',
+    Status: opts.status ?? '',
     Ports: (opts.ports ?? []).map((p) => ({
       IP: '0.0.0.0',
       Type: 'tcp',

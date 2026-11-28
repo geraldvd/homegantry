@@ -56,6 +56,8 @@ export const overrideBody = z.strictObject({
   hidden: z.boolean().nullable().optional(),
   sortOrder: sortOrder.nullable().optional(),
   healthcheck: z.boolean().nullable().optional(),
+  // M7: `none` keeps a separate card; a container or Compose service name attaches to it.
+  partOf: key.nullable().optional(),
 });
 
 const manualFields = {
@@ -93,6 +95,7 @@ export const settingsBody = z.strictObject({
   layout: z.enum(['grid', 'list']).optional(),
   showStopped: z.boolean().optional(),
   groupBy: z.enum(['category', 'stack', 'host']).optional(),
+  showHelpersSeparately: z.boolean().optional(),
 });
 
 interface Schemas {

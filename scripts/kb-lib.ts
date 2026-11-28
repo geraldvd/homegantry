@@ -41,6 +41,8 @@ export const entrySchema = z
     aliases: z.array(text(60)).default([]),
     traefik: z.array(text(60)).optional(),
     infrastructure: z.boolean().optional(),
+    // M7: the id (file name) of the app this image only exists as a part of.
+    partOf: z.string().regex(FILE_ID, 'must be the id (file name) of another entry').optional(),
   })
   .refine((e) => e.patterns.length + e.aliases.length + (e.traefik?.length ?? 0) > 0, {
     message: 'needs at least one of patterns, aliases or traefik',
@@ -124,7 +126,17 @@ export function checkEntries(entries: readonly KbEntry[], iconSlugs: ReadonlySet
   const patterns = seen('pattern', normalisePattern);
   const aliases = seen('alias', normaliseName);
   const traefik = seen('traefik name', normaliseName);
+  const byId = new Map(entries.map((e) => [e.id, e]));
   for (const entry of entries) {
+    if (entry.partOf !== undefined) {
+      const target = byId.get(entry.partOf);
+      const file = `${entry.id}.yaml`;
+      if (entry.partOf === entry.id) issues.push({ file, message: 'partOf names the entry itself' });
+      else if (!target) issues.push({ file, message: `partOf "${entry.partOf}" is not an entry` });
+      else if (target.partOf !== undefined) {
+        issues.push({ file, message: `partOf "${entry.partOf}" is itself part of another app` });
+      }
+    }
     patterns(entry, entry.patterns);
     aliases(entry, entry.aliases);
     traefik(entry, entry.traefik ?? []);

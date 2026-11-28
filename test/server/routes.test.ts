@@ -218,6 +218,7 @@ describe('settings', () => {
       layout: 'grid',
       showStopped: false,
       groupBy: 'category',
+      showHelpersSeparately: false,
     });
   });
 
@@ -273,7 +274,8 @@ describe('GET /api/events (SSE)', () => {
     expect(stream.events.slice(1)).toEqual([
       { type: 'service_updated', data: { id: 'x' } },
       { type: 'service_removed', data: { id: 'x' } },
-      { type: 'settings_updated', data: { columns: 2 } },
+      // Settings always carry the M7 helper setting (false when it was never stored).
+      { type: 'settings_updated', data: { columns: 2, showHelpersSeparately: false } },
       { type: 'stacks_updated', data: { media: { visible: true } } },
     ]);
     stream.close();

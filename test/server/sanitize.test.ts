@@ -46,6 +46,44 @@ describe('stripSecretLabels', () => {
 });
 
 describe('publicService', () => {
+  it('M7: helpers and partOf are allow-listed too; tcpPort stays internal', () => {
+    const svc = {
+      id: 'c1',
+      source: 'docker',
+      name: 'App',
+      description: '',
+      url: '#',
+      icon: '',
+      category: 'Other',
+      status: 'running',
+      hidden: false,
+      sortOrder: 0,
+      tcpPort: 25,
+      partOf: '../etc',
+      helpers: [
+        {
+          id: 'h1',
+          name: 'DB',
+          icon: 'postgresql',
+          containerName: 'app-db',
+          status: 'running',
+          url: 'javascript:alert(1)',
+          labels: { 'db.password': 'change-me-password' },
+        },
+        { id: 'h2', name: 'Dump', icon: '', containerName: 'app-dump', status: 'weird' },
+      ],
+    } as unknown as Service;
+    const out = publicService(svc);
+    expect(out).not.toHaveProperty('tcpPort');
+    expect(out).not.toHaveProperty('partOf');
+    expect(out.helpers).toEqual([
+      { id: 'h1', name: 'DB', icon: 'postgresql', containerName: 'app-db', status: 'running' },
+      { id: 'h2', name: 'Dump', icon: '', containerName: 'app-dump', status: 'stopped' },
+    ]);
+    expect(publicService({ ...svc, partOf: 'none', helpers: [] }).partOf).toBe('none');
+    expect(publicService({ ...svc, helpers: [] })).not.toHaveProperty('helpers');
+  });
+
   it('returns only allow-listed fields, also for nested container info', () => {
     const svc = {
       id: 'c1',
@@ -189,6 +227,8 @@ describe('publicStacks / publicSettings', () => {
       layout: 'grid',
       showStopped: false,
       groupBy: 'category',
+      // M7: settings stored before the helper setting existed read as "off".
+      showHelpersSeparately: false,
     });
   });
 });

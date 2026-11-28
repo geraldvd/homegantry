@@ -7,3 +7,5 @@ patterns:
   - nextcloud/all-in-one
 aliases:
   - nextcloud-aio-mastercontainer
+# Shown as a helper on the Nextcloud card, with its own link (the AIO interface).
+partOf: nextcloud

@@ -6,3 +6,6 @@ patterns:
   - 'ghcr.io/nextcloud-releases/aio-*'
   - ghcr.io/nextcloud-releases/aio-nextcloud
 infrastructure: true
+# Every aio-* container folds into the Nextcloud card (aio-apache, the web entry point, is
+# Nextcloud itself). Also the database and Redis, which match PostgreSQL and Redis by name.
+partOf: nextcloud

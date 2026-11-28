@@ -41,6 +41,28 @@ export interface Service {
    * TCP connect instead. Not part of the API.
    */
   tcpPort?: number;
+  /**
+   * M7: the containers folded into this card (databases, caches, sidecars, the parts of a
+   * multi-container app). They are not cards of their own and are not health-checked.
+   */
+  helpers?: HelperSummary[];
+  /**
+   * M7: where the user said this container belongs (`homegantry.partof` label or override):
+   * `none` (always its own card) or the container or Compose service it attaches to.
+   */
+  partOf?: string;
+}
+
+/** A container folded into an app card (M7). */
+export interface HelperSummary {
+  id: string;
+  name: string;
+  icon: string;
+  containerName: string;
+  /** `completed`: a one-shot helper that exited with code 0. */
+  status: 'running' | 'stopped' | 'restarting' | 'unhealthy' | 'completed';
+  /** Its own link, if it has one (e.g. the Nextcloud AIO interface). */
+  url?: string;
 }
 
 export interface ServiceHealth {
@@ -63,6 +85,8 @@ export interface ServiceOverride {
   sortOrder?: number;
   /** `false` turns health checks off; `true` turns them back on despite a label. */
   healthcheck?: boolean;
+  /** M7: `none` keeps a separate card; a container or Compose service name attaches to it. */
+  partOf?: string;
 }
 
 /** `PUT /api/services/:id/override`: `null` resets a field to the auto-detected value. */
@@ -93,9 +117,13 @@ export interface DashboardSettings {
   layout: 'grid' | 'list';
   showStopped: boolean;
   groupBy: 'category' | 'stack' | 'host';
+  /** M7: show helper containers as cards of their own instead of folding them (default off). */
+  showHelpersSeparately?: boolean;
 }
 
 export interface KnownService {
+  /** File name in `knowledge-base/` without `.yaml` (set in the generated JSON). */
+  id?: string;
   name: string;
   description: string;
   icon: string;
@@ -111,6 +139,11 @@ export interface KnownService {
   /** Traefik router/service names, for services that do not run in Docker. */
   traefik?: string[];
   infrastructure?: boolean;
+  /**
+   * M7: the id of the app this image only exists as a part of (`nextcloud` for Nextcloud AIO's
+   * containers). Such containers fold into that app's card.
+   */
+  partOf?: string;
 }
 
 /** `GET /api/kb/coverage` (edit rights): image names only, never labels or other details. */
