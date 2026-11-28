@@ -66,7 +66,8 @@ export function useAuth(): AuthContextValue {
 }
 
 /** One-line explanation for the read-only badge. */
-export function readOnlyHint(status: AuthStatus): string {
+export function readOnlyHint(status: AuthStatus, demo = false): string {
+  if (demo) return 'Demo: editing is disabled. Run your own HomeGantry to edit.';
   if (status.readonly)
     return 'Read-only mode: editing is disabled on the server (HOMEGANTRY_READONLY).';
   if (status.methods.token) return 'Unlock editing with the admin token.';

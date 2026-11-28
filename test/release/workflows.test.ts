@@ -14,6 +14,7 @@ interface Step {
 }
 interface Job {
   'runs-on': string;
+  concurrency?: { group: string; 'cancel-in-progress': unknown };
   needs?: string | string[];
   if?: string;
   permissions?: Record<string, string>;
@@ -98,6 +99,21 @@ describe('ci.yml triggers', () => {
   it('keeps the docs build', () => {
     expect(ci.jobs.docs!.steps.some((s) => s.run === 'npm run docs:build')).toBe(true);
   });
+
+  it('publishes the docs to GitHub Pages from pushes to main only', () => {
+    const docs = ci.jobs.docs!;
+    const build = docs.steps.find((s) => s.run === 'npm run docs:build')!;
+    expect(build.env?.DOCS_BASE).toBe('/homegantry/');
+    const upload = docs.steps.find(usesAction('actions/upload-pages-artifact'))!;
+    expect(upload.if).toBe("github.event_name == 'push'");
+    expect(upload.with?.path).toBe('docs/.vitepress/dist');
+
+    const pages = ci.jobs.pages!;
+    expect(pages.needs).toBe('docs');
+    expect(pages.if).toBe("github.event_name == 'push'");
+    expect(pages.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
+    expect(pages.steps.some(usesAction('actions/deploy-pages'))).toBe(true);
+  });
 });
 
 describe('ci.yml release-please', () => {
@@ -123,7 +139,7 @@ describe('ci.yml release-please', () => {
   });
 
   it('passes on what the image and release-asset jobs need', () => {
-    for (const key of ['release_created', 'tag_name', 'version', 'major']) {
+    for (const key of ['release_created', 'tag_name', 'version', 'major', 'sha']) {
       expect(release.outputs?.[key], key).toBe(`\${{ steps.release.outputs.${key} }}`);
     }
     expect(step.id).toBe('release');
@@ -146,7 +162,32 @@ describe('ci.yml image', () => {
 
   it('tags main pushes with main and sha-…', () => {
     expect(tags).toContain('type=raw,value=main,enable={{is_default_branch}}');
-    expect(tags).toContain('type=sha,enable={{is_default_branch}}');
+    expect(tags).toContain(
+      'type=raw,value=sha-${{ steps.rev.outputs.short }},enable={{is_default_branch}}',
+    );
+    expect(tags.some((t) => t.startsWith('type=sha'))).toBe(false);
+  });
+
+  it('builds exactly the tagged commit for a release, github.sha otherwise', () => {
+    const checkout = image.steps.find(usesAction('actions/checkout'))!;
+    expect(checkout.with?.ref).toBe(
+      `\${{ ${released} && needs.release.outputs.sha || github.sha }}`,
+    );
+    const rev = image.steps.find((s) => s.id === 'rev')!;
+    expect(stepIndex(image, (s) => s.id === 'rev')).toBeLessThan(image.steps.indexOf(meta));
+    expect(rev.env?.RELEASE_SHA).toBe('${{ needs.release.outputs.sha }}');
+    expect(rev.run).toContain('git rev-parse HEAD');
+    expect(rev.run).toContain('exit 1');
+    expect(String(meta.with?.labels)).toContain(
+      'org.opencontainers.image.revision=${{ steps.rev.outputs.sha }}',
+    );
+  });
+
+  it('gives each release image job its own concurrency group, never cancelled', () => {
+    expect(image.concurrency).toEqual({
+      group: `image-\${{ ${released} && needs.release.outputs.tag_name || github.ref }}`,
+      'cancel-in-progress': false,
+    });
   });
 
   it('moves latest, X.Y.Z and X.Y only on a release, X only from 1.0', () => {

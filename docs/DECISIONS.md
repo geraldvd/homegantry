@@ -201,3 +201,51 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
 - 2026-11-28 — M5 adds no npm dependency (runtime or dev). New CI tools, each pinned by SHA: release-please-action
   (releases), `docker/setup-qemu-action` (arm64 emulation), `anchore/scan-action` (Grype scan). The existing actions
   moved to their current majors (Node 24 runtimes). — Mission principle 3.
+- 2026-11-28 — M5 gate: Dependabot groups major updates per ecosystem too (npm `major` group; base images and actions
+  were already one group each) and keeps at most 5 open PRs per ecosystem. Majors that failed CI (#60–#62, #64–#67)
+  were closed; they come back as a grouped PR and are upgraded in a later milestone. — Ten single major PRs at once,
+  most failing, were noise; a major upgrade is milestone work (code changes, changelog reading), not a merge click.
+- 2026-11-28 — A release image is built from exactly the commit release-please tagged (`release.outputs.sha`), not
+  `github.sha`; a step fails the job if the checkout differs, the `sha-…` tag and the OCI `revision` label use the
+  built commit, and each release's image job has its own concurrency group. — With queued runs on `main`, the run
+  that creates a release can belong to a later push, so `github.sha` could have pushed newer code as `X.Y.Z`
+  (reviewer follow-up on #57).
+- 2026-11-28 — Manual services without a category store an empty category (#53); the add and edit dialogs no longer
+  write `Uncategorized`, and it is not offered as a suggestion. Stored `Uncategorized` values keep working (still
+  grouped under **Other**, see the grouping entry above). — A magic string made the category look set and differed
+  from discovered services; empty already meant "no category" everywhere else.
+- 2026-11-28 — Settings drawer switches are 44 × 28 px (#54), was 40 × 20; the whole labelled row stays clickable.
+  — A 44 px touch target for the control itself, still fitting a 360 px drawer.
+- 2026-11-28 — Demo mode (`HOMEGANTRY_DEMO=true`) is **read-only**, regardless of `HOMEGANTRY_READONLY`, the admin
+  token or the auth header, and all stores are memory-only (nothing read from or written to the data directory). —
+  A public demo is shared by every visitor: in-memory edits would let one visitor change (or deface) what the next
+  one sees until a restart. Read-only is also the same code path a real read-only install uses. Alternative: edits
+  kept in memory per process and reset on restart (rejected for the reason above; per-visitor sessions would need
+  state HomeGantry does not have).
+- 2026-11-28 — Demo mode never contacts anything: no Dockerode client is created, the Traefik data and health results
+  come from memory (`server/demo/`), and the example lab is the one source for the tests (`test/fixtures/` re-exports
+  it), `npm run dev:fixture` and the demo. The data lives in `server/` and ships in the image (a few kB). — Demo mode
+  must run from the published image, which only contains the built server; one source keeps the demo, the tests and
+  the screenshots showing the same lab. `dev:fixture` still runs the real Traefik client and HTTP checks against
+  local fake servers; demo mode does not.
+- 2026-11-28 — Screenshots are regenerated with `npm run screenshots` (`scripts/screenshots.ts`), which drives a
+  locally installed Chromium over the Chrome DevTools Protocol using Node's built-in `WebSocket`. No npm dependency
+  (runtime or dev) is added; the script is a manual dev tool, not run in CI. — Playwright or Puppeteer would add a
+  large dev dependency plus a browser download for eight pictures. It also checks that no page scrolls sideways at
+  360 and 820 px.
+- 2026-11-28 — Public docs site: **recommended yes**, to be confirmed at the M6 gate. Build the existing VitePress
+  site in CI and publish it at a public address (GitHub Pages with the `homegantry.com` domain, or the current host
+  made public). Until then the README links to the Markdown docs in the repository, which always work. — The site
+  (`homegantry.com`) is not publicly readable today, so launch visitors could not open the docs; the VitePress
+  build already runs in CI, so publishing is one deploy job. Alternative: keep docs in the repository only (works,
+  but no search and VitePress-only syntax such as `:::` and `<<<` renders plainly on GitHub).
+- 2026-11-28 — Public docs site (M6 gate): the VitePress site is published on GitHub Pages at
+  <https://geraldvd.github.io/homegantry/>. The `docs` CI job builds it on every run (the build check on pull requests
+  stays); on pushes to `main`, which includes every release, it uploads the build and the `pages` job deploys it with
+  `actions/deploy-pages`. CI builds with `DOCS_BASE=/homegantry/`; self-hosted builds (`Dockerfile.docs`) keep `/`. No
+  custom domain for now: `homegantry.com` stays as it is until the maintainer decides. Supersedes the 2026-11-16 entry
+  ("not deployed to GitHub Pages"). — Launch visitors need readable docs with search; the build already ran in CI.
+- 2026-11-28 — No public demo at launch (M6 gate); the README keeps "Public demo: coming soon". Demo commands in the
+  docs use `:latest` now that 0.3.0 contains demo mode. — Hosting one is optional; the one-line local demo covers it.
+- 2026-11-28 — Dependabot after M6: merge green minor updates; close the major-version PRs (the npm "major" group and
+  vite 8) and upgrade them in a later milestone. — They fail CI and need code changes, not a version bump.

@@ -17,6 +17,7 @@ All configuration is done through environment variables. None are required — s
 | `HOMEGANTRY_COMPOSE_ONLY`    | `true`                 | Only show containers that belong to a Docker Compose project                                                                   |
 | `HOMEGANTRY_DATA_DIR`        | `/data`                | Directory for persistent JSON data (overrides, settings, manual services)                                                      |
 | `HOMEGANTRY_LOG_LEVEL`       | `info`                 | Log level: `debug`, `info`, `warn`, `error`                                                                                    |
+| `HOMEGANTRY_DEMO`            | `false`                | [Demo mode](/guide/demo): a made-up example lab instead of Docker and Traefik, no health-check requests, always read-only.     |
 
 ## Icons
 

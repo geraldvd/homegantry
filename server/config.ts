@@ -15,13 +15,22 @@ function envBool(key: string, fallback: boolean): boolean {
   return v === '1' || v.toLowerCase() === 'true';
 }
 
+/**
+ * Demo mode (see docs/guide/demo.md): a made-up lab from server/demo/ instead of Docker and the
+ * Traefik API, fixed health results instead of requests, read-only, nothing stored on disk.
+ */
+const demo = envBool('HOMEGANTRY_DEMO', false);
+
 export const config = {
+  demo,
   port: envNumber('HOMEGANTRY_PORT', 3000),
-  host: envString('HOMEGANTRY_HOST', ''),
+  // The demo lab's port-only services link to an example address unless set.
+  host: envString('HOMEGANTRY_HOST', demo ? '192.168.1.100' : ''),
   title: envString('HOMEGANTRY_TITLE', 'HomeGantry'),
   dockerSocket: envString('HOMEGANTRY_DOCKER_SOCKET', '/var/run/docker.sock'),
   pollInterval: envNumber('HOMEGANTRY_POLL_INTERVAL', 60),
-  showStopped: envBool('HOMEGANTRY_SHOW_STOPPED', false),
+  // The demo shows its stopped example container unless set.
+  showStopped: envBool('HOMEGANTRY_SHOW_STOPPED', demo),
   homepageCompat: envBool('HOMEGANTRY_HOMEPAGE_COMPAT', true),
   excludeSelf: envBool('HOMEGANTRY_EXCLUDE_SELF', true),
   dataDir: envString('HOMEGANTRY_DATA_DIR', './data'),
@@ -33,7 +42,8 @@ export const config = {
   adminToken: envString('HOMEGANTRY_ADMIN_TOKEN', '').trim(),
   authHeader: envString('HOMEGANTRY_AUTH_HEADER', '').trim(),
   trustedProxies: envString('HOMEGANTRY_TRUSTED_PROXIES', ''),
-  readonly: envBool('HOMEGANTRY_READONLY', false),
+  // Demo mode is always read-only, whatever HOMEGANTRY_READONLY, the token or the header say.
+  readonly: demo || envBool('HOMEGANTRY_READONLY', false),
   corsOrigins: envString('HOMEGANTRY_CORS_ORIGINS', '')
     .split(/[\s,]+/)
     .filter(Boolean),

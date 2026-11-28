@@ -28,6 +28,19 @@ export function findKnownService(
 
 // ---- labels ----
 
+/**
+ * The `homepage.*` labels read in Homepage compatibility mode (`HOMEGANTRY_HOMEPAGE_COMPAT`), and
+ * the native label each one stands for. Every other `homepage.*` label is ignored. The migration
+ * guide (docs/guide/migrating-from-homepage.md) lists the same mapping; a test keeps them in sync.
+ */
+export const HOMEPAGE_LABELS = {
+  'homepage.name': 'homegantry.name',
+  'homepage.href': 'homegantry.url',
+  'homepage.icon': 'homegantry.icon',
+  'homepage.group': 'homegantry.category',
+  'homepage.description': 'homegantry.description',
+} as const;
+
 function getLabel(labels: Record<string, string>, key: string): string | undefined {
   return labels[key];
 }

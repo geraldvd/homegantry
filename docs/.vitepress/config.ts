@@ -3,7 +3,11 @@ import { defineConfig } from 'vitepress';
 export default defineConfig({
   title: 'HomeGantry',
   description: 'Auto-discovering Docker homelab dashboard',
+  // GitHub Pages serves the project site under /homegantry/ (CI sets DOCS_BASE); self-hosted builds use "/".
+  base: process.env.DOCS_BASE ?? '/',
   ignoreDeadLinks: [/^https?:\/\/localhost/],
+  // Internal launch material (post drafts, checklists) is not part of the public docs.
+  srcExclude: ['launch/**'],
   head: [
     [
       'link',
@@ -27,6 +31,9 @@ export default defineConfig({
           { text: 'What is HomeGantry?', link: '/guide/what-is-homegantry' },
           { text: 'Getting Started', link: '/guide/getting-started' },
           { text: 'Using the Dashboard', link: '/guide/using-the-dashboard' },
+          { text: 'Demo Mode', link: '/guide/demo' },
+          { text: 'Comparison', link: '/guide/comparison' },
+          { text: 'Migrating from Homepage', link: '/guide/migrating-from-homepage' },
         ],
       },
       {

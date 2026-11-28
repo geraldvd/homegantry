@@ -1,0 +1,28 @@
+# HomeGantry demo: a made-up example lab, no Docker socket needed.
+#
+#   docker compose -f examples/compose.demo.yaml up -d     # then open http://localhost:3000
+#
+# Demo mode (HOMEGANTRY_DEMO=true) serves fake containers, Traefik routes and health results from
+# memory. It never contacts Docker, the Traefik API or your services, it is always read-only and it
+# stores nothing, so it is safe to put on the internet (see docs/guide/demo.md).
+#
+# Demo mode is in releases after 0.2.0. Until the next release is out, use the `main` tag.
+services:
+  homegantry-demo:
+    image: ghcr.io/geraldvd/homegantry:latest
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      HOMEGANTRY_DEMO: 'true'
+      HOMEGANTRY_TITLE: HomeGantry Demo
+      # Icons come from a CDN in the visitor's browser; set to `off` for letter avatars only.
+      HOMEGANTRY_ICON_SOURCE: cdn
+    # Nothing is mounted (no socket, no data volume). The container needs no write access and no
+    # privileges.
+    user: node
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

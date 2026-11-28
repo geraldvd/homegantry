@@ -16,6 +16,17 @@ HomeGantry is meant to run on a home LAN, often behind a reverse proxy, and some
 | **Visitors' browsers**             | Strict security headers (CSP, no framing), URLs are validated (`http(s)` only, so no `javascript:` links), all input is validated.                      |
 | **Brute force and request floods** | Per-IP rate limits on writes and on failed authentication attempts; request bodies are limited to 16 kB.                                                |
 
+### Who can read, who can edit
+
+| Who                                                              | Can                                                                                                                                           |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anyone who can reach the dashboard                               | See the visible services (name, link, icon, category, status, exposure badge, image name and ports) and the dashboard settings.               |
+| An editor (admin token, or the auth header from a trusted proxy) | Also edit overrides, manual services, stacks and settings, list hidden services and see the knowledge-base coverage report.                   |
+| Anyone who can set container labels or edit the dashboard        | Make HomeGantry send health-check requests to any address it can reach (see [Traefik API and health checks](#traefik-api-and-health-checks)). |
+| Nobody, through HomeGantry                                       | Start, stop or change containers, read env vars, mounts or secret-looking labels, or read the Traefik credentials.                            |
+
+With `HOMEGANTRY_READONLY=true` or in [demo mode](#demo-mode) there are no editors.
+
 Out of scope: user accounts and roles (HomeGantry has one "editor" level), and protecting the _read-only_ dashboard
 from people who can reach it. If the list of services itself is sensitive, put HomeGantry behind your reverse proxy's
 authentication (see below).
@@ -240,7 +251,24 @@ networks:
 each container's current address. If you cannot assign a fixed IP, put only HomeGantry and the proxy on a dedicated
 network and trust that small subnet.
 
+## Demo mode
+
+`HOMEGANTRY_DEMO=true` ([demo guide](/guide/demo)) is meant to be put on the internet:
+
+- **No Docker access:** no Docker client is created; the socket, `HOMEGANTRY_DOCKER_SOCKET` and `DOCKER_HOST` are
+  ignored.
+- **No Traefik access:** the example lab's routers come from memory; `HOMEGANTRY_TRAEFIK_API_URL` is ignored.
+- **No outgoing requests:** health results are fixed per example service; no health check is sent.
+- **No editing:** every write is refused with 403, whatever `HOMEGANTRY_ADMIN_TOKEN`, `HOMEGANTRY_AUTH_HEADER` or
+  `HOMEGANTRY_READONLY` say, and nothing is read from or written to the data directory. A restart always shows the
+  same lab.
+
+Tests check each of these (`test/server/demo.test.ts`). The usual request hardening (headers, rate limits,
+validation) applies as everywhere else.
+
 ## Reporting a vulnerability
 
-See [SECURITY.md](https://github.com/geraldvd/homegantry/blob/main/SECURITY.md): please report privately via GitHub
-security advisories.
+Please report vulnerabilities **privately** through
+[GitHub private vulnerability reporting](https://github.com/geraldvd/homegantry/security/advisories/new) ("Report a
+vulnerability" on the Security tab), not in a public issue. See
+[SECURITY.md](https://github.com/geraldvd/homegantry/blob/main/SECURITY.md) for what to include and what to expect.

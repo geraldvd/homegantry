@@ -6,6 +6,7 @@
  * Credentials stay in this module and are only ever sent to the configured API origin.
  */
 import { config } from './config.js';
+import { demoTraefik } from './demo/traefik.js';
 import {
   EXPOSURE_STRICTNESS,
   flattenMiddlewares,
@@ -297,7 +298,37 @@ function parseEndpoint(): Endpoint | undefined {
   return { base: `${url.origin}${url.pathname.replace(/\/+$/, '')}`, headers };
 }
 
-const endpoint = parseEndpoint();
+/** Where routers, services and middlewares come from: the Traefik API, or the demo data. */
+interface Source {
+  /** For log lines; never contains credentials. */
+  label: string;
+  fetchAll(): Promise<[unknown[], unknown[], unknown[]]>;
+}
+
+function apiSource(api: Endpoint): Source {
+  return {
+    label: redactUrl(api.base),
+    fetchAll: () =>
+      Promise.all([
+        fetchList(api, 'routers'),
+        fetchList(api, 'services'),
+        fetchList(api, 'middlewares'),
+      ]),
+  };
+}
+
+/** Demo mode: the example lab's Traefik data from memory; the API is never contacted. */
+const demoSource: Source = {
+  label: 'the demo data',
+  fetchAll: async () =>
+    structuredClone([demoTraefik.routers, demoTraefik.services, demoTraefik.middlewares]),
+};
+
+function createSource(): Source | undefined {
+  if (config.demo) return demoSource;
+  const api = parseEndpoint();
+  return api ? apiSource(api) : undefined;
+}
 
 async function readBody(res: Response): Promise<string> {
   if (Number(res.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
@@ -361,26 +392,24 @@ let available: boolean | null = null;
 let inflight: Promise<boolean> | null = null;
 let lastRefresh = 0;
 
-async function load(api: Endpoint): Promise<boolean> {
+const source = createSource();
+
+async function load(from: Source): Promise<boolean> {
   lastRefresh = Date.now();
   const before = JSON.stringify(routes);
   try {
-    const [routers, services, middlewares] = await Promise.all([
-      fetchList(api, 'routers'),
-      fetchList(api, 'services'),
-      fetchList(api, 'middlewares'),
-    ]);
+    const [routers, services, middlewares] = await from.fetchAll();
     routes = buildRoutes(routers, services, middlewares);
     if (available !== true) {
       const count = routes.container.length + routes.standalone.length;
-      console.log(`[traefik] connected to ${redactUrl(api.base)}: ${count} routes`);
+      console.log(`[traefik] connected to ${from.label}: ${count} routes`);
     }
     available = true;
   } catch (err) {
     routes = EMPTY;
     if (available !== false) {
       console.error(
-        `[traefik] API at ${redactUrl(api.base)} unavailable (${failureReason(err)}); ` +
+        `[traefik] API at ${from.label} unavailable (${failureReason(err)}); ` +
           'using Docker-only discovery',
       );
     }
@@ -394,17 +423,17 @@ async function load(api: Endpoint): Promise<boolean> {
  * Docker events share one request.
  */
 export function refreshTraefik({ force = false } = {}): Promise<boolean> {
-  if (!endpoint) return Promise.resolve(false);
+  if (!source) return Promise.resolve(false);
   if (inflight) return inflight;
   if (!force && Date.now() - lastRefresh < MIN_REFRESH_MS) return Promise.resolve(false);
-  inflight = load(endpoint).finally(() => {
+  inflight = load(source).finally(() => {
     inflight = null;
   });
   return inflight;
 }
 
 export function isTraefikEnabled(): boolean {
-  return endpoint !== undefined;
+  return source !== undefined;
 }
 
 /** False after a failed refresh, null before the first one. */
