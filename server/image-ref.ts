@@ -47,26 +47,114 @@ function globToRegExp(glob: string): RegExp {
 }
 
 /**
- * True when `image` is the repository named by `pattern`. A pattern with a registry only matches
- * that registry; without one it matches on any registry and below any namespace or mirror prefix.
- * `*` matches within one path segment.
+ * Words a vendor adds to its organisation name on a registry (`nextcloud-releases`,
+ * `immich-app`, `nginxinc`). Two organisations are the same vendor when they are equal after
+ * dropping separators and at most one of these suffixes.
  */
-export function imageMatches(pattern: string, image: string): boolean {
+export const VENDOR_SUFFIXES = [
+  'releases',
+  'release',
+  'apps',
+  'app',
+  'io',
+  'hq',
+  'org',
+  'inc',
+  'labs',
+  'dev',
+  'oss',
+  'official',
+  'team',
+  'project',
+  'community',
+  'tech',
+] as const;
+
+function vendorStems(org: string): string[] {
+  const plain = org.replace(/[-_.]/g, '');
+  const stems = [plain];
+  for (const suffix of VENDOR_SUFFIXES) {
+    if (plain.length > suffix.length + 1 && plain.endsWith(suffix)) {
+      stems.push(plain.slice(0, -suffix.length));
+    }
+  }
+  return stems;
+}
+
+/** True when two organisation (namespace) segments name the same vendor. */
+export function sameVendor(a: string, b: string): boolean {
+  if (a === b) return true;
+  const stemsB = new Set(vendorStems(b));
+  return vendorStems(a).some((stem) => stemsB.has(stem));
+}
+
+/** A one-word bundle prefix in front of a library image name (`aio-redis`, `docker-redis`). */
+const BUNDLE_PREFIX = /^[a-z0-9]+-(.+)$/;
+
+/**
+ * How well `image` matches `pattern`:
+ *
+ * - `exact`: the repository named by the pattern. A pattern with a registry only matches that
+ *   registry; without one it matches on any registry and below any namespace or mirror prefix.
+ * - `variant`: the same repository published under a variant of the vendor's organisation name
+ *   (`nextcloud-releases/all-in-one` for `nextcloud/all-in-one`), or a one-segment library
+ *   pattern behind a one-word bundle prefix below a namespace (`nextcloud-releases/aio-redis` for
+ *   `redis`). The image name itself never varies otherwise: `redis-exporter` is not Redis.
+ * - `glob`: `*` matches within one path segment.
+ *
+ * `undefined` when it does not match.
+ */
+export function imageMatchQuality(
+  pattern: string,
+  image: string,
+): 'exact' | 'variant' | 'glob' | undefined {
   const ref = parseImageRef(image);
   const want = parseImageRef(pattern);
-  if (want.registry !== undefined && want.registry !== ref.registry) return false;
+  if (want.registry !== undefined && want.registry !== ref.registry) return undefined;
   // A pattern naming Docker Hub explicitly is pinned to it, like any other registry.
   const namesHub = DOCKER_HUB.has(pattern.trim().toLowerCase().split('/')[0]!);
-  if (namesHub && ref.registry !== undefined) return false;
+  if (namesHub && ref.registry !== undefined) return undefined;
+  const pinned = want.registry !== undefined || namesHub;
 
+  const segments = ref.path.split('/');
+  const wanted = want.path.split('/');
   if (pattern.includes('*')) {
     const regex = globToRegExp(want.path);
-    if (want.registry !== undefined) return regex.test(ref.path);
-    const segments = ref.path.split('/');
-    const depth = want.path.split('/').length;
-    return segments.length >= depth && regex.test(segments.slice(-depth).join('/'));
+    if (want.registry !== undefined) return regex.test(ref.path) ? 'glob' : undefined;
+    const depth = wanted.length;
+    const tail = segments.slice(-depth).join('/');
+    return segments.length >= depth && regex.test(tail) ? 'glob' : undefined;
   }
 
-  if (want.registry !== undefined) return ref.path === want.path;
-  return ref.path === want.path || ref.path.endsWith(`/${want.path}`);
+  if (want.registry !== undefined ? ref.path === want.path : exactTail(ref.path, want.path)) {
+    return 'exact';
+  }
+
+  // Same image name, vendor organisation spelled differently.
+  if (wanted.length > 1 && (want.registry === undefined || segments.length === wanted.length)) {
+    const tail = segments.slice(-wanted.length);
+    if (
+      tail.length === wanted.length &&
+      tail[tail.length - 1] === wanted[wanted.length - 1] &&
+      tail.slice(0, -1).every((org, i) => sameVendor(org, wanted[i]!))
+    ) {
+      return 'variant';
+    }
+  }
+
+  // A library image (one segment, any registry) behind a bundle prefix, below a namespace.
+  if (wanted.length === 1 && !pinned && segments.length > 1) {
+    const rest = BUNDLE_PREFIX.exec(segments[segments.length - 1]!)?.[1];
+    if (rest === want.path) return 'variant';
+  }
+  return undefined;
+}
+
+function exactTail(path: string, want: string): boolean {
+  return path === want || path.endsWith(`/${want}`);
+}
+
+/** True when `image` matches `pattern` at all (see `imageMatchQuality`). */
+export function imageMatches(pattern: string, image: string): boolean {
+  return imageMatchQuality(pattern, image) !== undefined;
 }
