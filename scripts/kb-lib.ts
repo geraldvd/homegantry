@@ -131,7 +131,8 @@ export function checkEntries(entries: readonly KbEntry[], iconSlugs: ReadonlySet
     if (entry.partOf !== undefined) {
       const target = byId.get(entry.partOf);
       const file = `${entry.id}.yaml`;
-      if (entry.partOf === entry.id) issues.push({ file, message: 'partOf names the entry itself' });
+      if (entry.partOf === entry.id)
+        issues.push({ file, message: 'partOf names the entry itself' });
       else if (!target) issues.push({ file, message: `partOf "${entry.partOf}" is not an entry` });
       else if (target.partOf !== undefined) {
         issues.push({ file, message: `partOf "${entry.partOf}" is itself part of another app` });

@@ -30,6 +30,7 @@ const defaultSettings: DashboardSettings = {
   layout: 'grid',
   showStopped: true,
   groupBy: 'category',
+  showHelpersSeparately: false,
 };
 
 function reducer(state: State, action: Action): State {

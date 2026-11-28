@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Service } from '../types';
 import { useServices, useSettings, useStacks } from '../context/ServiceContext';
-import { groupServices, type ServiceGroup } from '../lib/grouping';
+import { groupServices, otherGroupKey, type ServiceGroup } from '../lib/grouping';
 import { searchServices } from '../lib/search';
 import { useCollapsedGroups } from '../hooks/useCollapsedGroups';
 import CategorySection from './CategorySection';
@@ -67,6 +67,27 @@ export function useDashboardView(query: string): DashboardView {
 interface Props {
   view: DashboardView;
   onEdit: (service: Service) => void;
+}
+
+/** Where the docs explain how to name and categorise your own apps. */
+export const OWN_APPS_DOCS = 'https://homegantry.com/guide/knowledge-base#your-own-apps';
+
+/** M7 (#93 item 5): the one line in the Other group. */
+function OtherHint() {
+  return (
+    <>
+      Your own apps? Give them a name, icon and category with the <code>homegantry.category</code>{' '}
+      and <code>homegantry.icon</code> labels, or in the edit dialog.{' '}
+      <a
+        href={OWN_APPS_DOCS}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-accent underline decoration-accent/40 hover:decoration-accent"
+      >
+        How it works
+      </a>
+    </>
+  );
 }
 
 function EmptyIcon() {
@@ -169,6 +190,11 @@ export default function Dashboard({ view, onEdit }: Props) {
           plainLabel={settings.groupBy === 'host'}
           collapsed={collapsed.has(key)}
           onToggle={() => toggle(key)}
+          hint={
+            settings.groupBy === 'category' && key === otherGroupKey('category') ? (
+              <OtherHint />
+            ) : undefined
+          }
         />
       );
     });

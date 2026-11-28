@@ -143,6 +143,12 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
               onChange={(v) => void save({ showStopped: v })}
             />
 
+            <Toggle
+              label="Show helpers as separate cards"
+              checked={local.showHelpersSeparately === true}
+              onChange={(v) => void save({ showHelpersSeparately: v })}
+            />
+
             <Choice
               label="Layout"
               options={LAYOUTS}

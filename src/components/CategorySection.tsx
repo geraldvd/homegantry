@@ -18,6 +18,8 @@ interface Props {
   onToggle?: () => void;
   /** Show the label as written (host names, search queries) instead of upper case. */
   plainLabel?: boolean;
+  /** One line under the heading (the Other group explains how to name your own apps). */
+  hint?: React.ReactNode;
 }
 
 const GRID_COLS: Record<number, string> = {
@@ -41,6 +43,7 @@ export default function CategorySection({
   collapsed = false,
   onToggle,
   plainLabel = false,
+  hint,
 }: Props) {
   const headingId = useId();
   const listId = useId();
@@ -93,6 +96,8 @@ export default function CategorySection({
           <span className="flex items-center gap-2 min-h-11">{title}</span>
         )}
       </h2>
+
+      {hint && !collapsed && <p className="-mt-1 mb-3 text-xs text-gray-400">{hint}</p>}
 
       {/* Not rendered while collapsed, so Tab and the arrow keys skip it. */}
       {!collapsed && (
