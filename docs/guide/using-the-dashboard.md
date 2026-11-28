@@ -55,6 +55,10 @@ If a helper is stopped, restarting or unhealthy, the **+N helpers** button turns
 own status does not change: a running Nextcloud with a stopped Redis is still **Up**, with the warning next to it.
 Helpers are not health-checked.
 
+With `HOMEGANTRY_SHOW_STOPPED=false` a stopped app card is left out together with its helpers, even the ones that are
+still running (a worker or a database). Turn stopped containers on, or give the helper a card of its own (below), to
+keep it on the dashboard.
+
 ![A Nextcloud card with its helpers expanded](/m7-helpers.png)
 
 ![A card whose dump sidecar has stopped: the helpers button shows a warning](/m7-helper-warning.png)

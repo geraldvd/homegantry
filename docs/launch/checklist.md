@@ -28,7 +28,7 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
 ## 2. Repository settings (GitHub → Settings / About)
 
 - [x] Description, website and topics below are set (2026-11-28).
-- [ ] Social preview image uploaded (manual step, see below).
+- [x] Social preview image uploaded (2026-11-28).
 
 **Description** (max. 350 characters on GitHub):
 

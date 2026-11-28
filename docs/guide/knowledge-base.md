@@ -147,7 +147,9 @@ health-checked. A container becomes a helper by the first rule that applies:
    `homegantry.name` / `homepage.name` label, whose name is not a helper name. With zero or several apps in a project
    nothing is folded: HomeGantry does not guess.
 
-A container hidden in the edit dialog is never folded, and helpers do not nest. In the knowledge base, use `partOf`
+A container hidden in the edit dialog is never folded, and helpers do not nest. Unhiding a database or cache in the
+edit dialog does not stop the Compose rule from folding it; set its card to _Always its own card_ (`partOf: none`) to
+see it as a card of its own. In the knowledge base, use `partOf`
 for images that only make sense with one app:
 
 ```yaml
