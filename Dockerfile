@@ -37,7 +37,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 # OCI labels. CI overrides version, revision and created with docker/metadata-action; the default
 # VERSION is kept equal to package.json by release-please (extra-files).
 # x-release-please-start-version
-ARG VERSION=0.3.0
+ARG VERSION=0.4.0
 # x-release-please-end
 LABEL org.opencontainers.image.title="HomeGantry" \
   org.opencontainers.image.description="Auto-discovering Docker homelab dashboard" \
