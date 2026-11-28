@@ -201,3 +201,12 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
 - 2026-11-28 — M5 adds no npm dependency (runtime or dev). New CI tools, each pinned by SHA: release-please-action
   (releases), `docker/setup-qemu-action` (arm64 emulation), `anchore/scan-action` (Grype scan). The existing actions
   moved to their current majors (Node 24 runtimes). — Mission principle 3.
+- 2026-11-28 — M5 gate: Dependabot groups major updates per ecosystem too (npm `major` group; base images and actions
+  were already one group each) and keeps at most 5 open PRs per ecosystem. Majors that failed CI (#60–#62, #64–#67)
+  were closed; they come back as a grouped PR and are upgraded in a later milestone. — Ten single major PRs at once,
+  most failing, were noise; a major upgrade is milestone work (code changes, changelog reading), not a merge click.
+- 2026-11-28 — A release image is built from exactly the commit release-please tagged (`release.outputs.sha`), not
+  `github.sha`; a step fails the job if the checkout differs, the `sha-…` tag and the OCI `revision` label use the
+  built commit, and each release's image job has its own concurrency group. — With queued runs on `main`, the run
+  that creates a release can belong to a later push, so `github.sha` could have pushed newer code as `X.Y.Z`
+  (reviewer follow-up on #57).

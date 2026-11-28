@@ -100,6 +100,9 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
       major: ${{ steps.release.outputs.major }}
+      # The commit release-please tagged. The image of a release is built from it, not from
+      # github.sha: if runs queue up, this run can be for a later push than the release merge.
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
@@ -115,18 +118,40 @@ jobs:
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # A release's image job gets a group of its own (one per tag), so a later push can never replace it
+    # while it waits; main and PR image jobs queue per ref.
+    concurrency:
+      group: image-${{ needs.release.outputs.release_created == 'true' && needs.release.outputs.tag_name || github.ref }}
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     outputs:
       digest: ${{ steps.push.outputs.digest }}
     steps:
+      # A release builds exactly the tagged commit; main pushes and PRs build github.sha.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release.outputs.release_created == 'true' && needs.release.outputs.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+
+      - name: Commit being built
+        id: rev
+        env:
+          RELEASED: ${{ needs.release.outputs.release_created }}
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          if [ "$RELEASED" = "true" ] && [ "$sha" != "$RELEASE_SHA" ]; then
+            echo "::error::checked out $sha, but the release is $RELEASE_SHA"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "short=${sha:0:7}" >> "$GITHUB_OUTPUT"
+          echo "Building $sha"
 
       - name: Read the version from package.json
         id: pkg
@@ -148,12 +173,15 @@ jobs:
             latest=false
           tags: |
             type=raw,value=main,enable={{is_default_branch}}
-            type=sha,enable={{is_default_branch}}
+            type=raw,value=sha-${{ steps.rev.outputs.short }},enable={{is_default_branch}}
             type=semver,pattern={{version}},value=${{ needs.release.outputs.version }},enable=${{ needs.release.outputs.release_created == 'true' }}
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.release.outputs.version }},enable=${{ needs.release.outputs.release_created == 'true' }}
             type=semver,pattern={{major}},value=${{ needs.release.outputs.version }},enable=${{ needs.release.outputs.release_created == 'true' && needs.release.outputs.major != '0' }}
             type=raw,value=latest,enable=${{ needs.release.outputs.release_created == 'true' }}
             type=ref,event=pr
+          # The built commit, not github.sha (they differ when a queued release is built).
+          labels: |
+            org.opencontainers.image.revision=${{ steps.rev.outputs.sha }}
 
       # ── linux/amd64 ──
       - name: Build linux/amd64 for testing
