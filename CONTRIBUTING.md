@@ -31,9 +31,19 @@ The example lab lives in `server/demo/` and is the one source for the tests (`te
 
 ### Screenshots
 
-`npm run screenshots -- <demo URL> [<editing URL> <token>]` regenerates the README and docs screenshots in
-`docs/public/` with a local Chromium (set `CHROMIUM` if it is not called `chromium`). Take them from demo mode; the
-settings-drawer shots need a second instance with a token (see the comment at the top of `scripts/screenshots.ts`).
+Every image in `docs/public/` is a screenshot made by `scripts/screenshots.ts`; regenerate them all after a UI change:
+
+```bash
+npm run build
+HOMEGANTRY_DEMO=true npm start                                                   # demo on :3000
+HOMEGANTRY_PORT=3001 HOMEGANTRY_ADMIN_TOKEN=change-me-screenshots-0123456789 npm run dev:fixture
+npm run screenshots -- http://localhost:3000 http://localhost:3001 change-me-screenshots-0123456789
+```
+
+It drives a local Chromium (set `CHROMIUM` if it is not called `chromium`). Most shots come from demo mode; the
+security, keyboard-focus and settings-drawer shots use the second instance, locked and unlocked with the token. A new
+image in the docs needs a shot in `SHOTS`: `test/release/screenshots.test.ts` fails on an image that is referenced but
+not generated, or generated but not referenced.
 
 ## Checks
 

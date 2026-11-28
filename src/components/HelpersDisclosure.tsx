@@ -33,8 +33,12 @@ export default function HelpersDisclosure({ service }: { service: Service }) {
   const warn = helpersNeedingAttention(helpers);
   const count = `+${helpers.length} helper${helpers.length === 1 ? '' : 's'}`;
 
+  // Several helpers with the same name (e.g. "Nextcloud AIO component"): their container names
+  // tell them apart, so those are shown instead.
+  const repeated = new Set(helpers.map((h) => h.name).filter((n, i, all) => all.indexOf(n) !== i));
+
   return (
-    <div className="mt-1.5">
+    <div className="relative mt-1.5">
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -84,14 +88,15 @@ export default function HelpersDisclosure({ service }: { service: Service }) {
         )}
       </button>
 
+      {/* An overlay below the card, so opening it does not stretch the other cards in the row. */}
       {open && (
         <ul
           id={listId}
           aria-label={`Helpers of ${service.name}`}
-          className="mt-1 space-y-1 rounded-lg bg-surface-800/80 border border-surface-600/40 p-2"
+          className="absolute left-0 right-0 top-full z-20 mt-1 space-y-1 rounded-lg bg-surface-800 border border-surface-600/60 p-2 shadow-2xl"
         >
           {helpers.map((h) => (
-            <HelperRow key={h.id} helper={h} />
+            <HelperRow key={h.id} helper={h} byContainer={repeated.has(h.name)} />
           ))}
         </ul>
       )}
@@ -99,11 +104,15 @@ export default function HelpersDisclosure({ service }: { service: Service }) {
   );
 }
 
-function HelperRow({ helper }: { helper: HelperSummary }) {
+function HelperRow({ helper, byContainer }: { helper: HelperSummary; byContainer: boolean }) {
   const status = HELPER_STATUS[helper.status] ?? HELPER_STATUS.stopped;
   const href = helper.url ? safeHref(helper.url) : undefined;
+  const label = byContainer ? helper.containerName : helper.name;
   return (
-    <li className="flex items-center gap-2 min-w-0 text-xs">
+    <li
+      className="flex items-center gap-2 min-w-0 text-xs"
+      title={`${helper.name} (${helper.containerName})`}
+    >
       <ServiceIcon slug={helper.icon} name={helper.name} size={16} decorative />
       <span className="min-w-0 flex-1 truncate">
         {href ? (
@@ -113,12 +122,17 @@ function HelperRow({ helper }: { helper: HelperSummary }) {
             rel="noopener noreferrer"
             className="text-gray-200 underline decoration-surface-600 hover:decoration-gray-300"
           >
-            {helper.name}
+            {label}
           </a>
         ) : (
-          <span className="text-gray-200">{helper.name}</span>
-        )}{' '}
-        <span className="text-gray-500">{helper.containerName}</span>
+          <span className="text-gray-200">{label}</span>
+        )}
+        {!byContainer && (
+          <>
+            {' '}
+            <span className="text-gray-500">{helper.containerName}</span>
+          </>
+        )}
       </span>
       <span className="inline-flex items-center gap-1 shrink-0 text-gray-300">
         <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />

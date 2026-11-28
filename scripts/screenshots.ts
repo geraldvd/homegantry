@@ -6,9 +6,14 @@
  *   HOMEGANTRY_DEMO=true npm start                       # or examples/compose.demo.yaml, on :3000
  *   npm run screenshots -- http://localhost:3000
  *
- * Shots that need editing (the settings drawer) need a second instance with a token, e.g.
- *   npm run build:client && HOMEGANTRY_ADMIN_TOKEN=change-me-screenshots-0123456789 npm run dev:fixture
+ * Shots of a non-demo instance (the security pages: locked and unlocked, keyboard focus, the
+ * settings drawer) need a second instance with a token, e.g.
+ *   npm run build:client
+ *   HOMEGANTRY_PORT=3001 HOMEGANTRY_ADMIN_TOKEN=change-me-screenshots-0123456789 npm run dev:fixture
  *   npm run screenshots -- http://localhost:3000 http://localhost:3001 change-me-screenshots-0123456789
+ *
+ * Every image in docs/public comes from SHOTS below; test/release/screenshots.test.ts checks that
+ * the README and docs reference no other image.
  *
  * Options (environment): CHROMIUM (browser binary, default `chromium`), SCREENSHOT_DIR (default
  * docs/public). It also prints whether any page scrolls horizontally (#54: 360 and 820 px).
@@ -30,8 +35,10 @@ interface Shot {
   mobile?: boolean;
   /** Path and query on the instance. */
   path?: string;
-  /** Use the editing instance with its token. */
+  /** Use the editing instance (with its token, unless `locked`). */
   edit?: boolean;
+  /** On the editing instance: do not unlock editing (shows "Unlock editing"). */
+  locked?: boolean;
   /** JavaScript run after the dashboard has loaded. */
   action?: string;
   /** Only print the overflow check, write no file. */
@@ -39,7 +46,15 @@ interface Shot {
 }
 
 const openSettings = `document.querySelector('[aria-label="Settings"]').click()`;
+/** Expand the helpers of the first card that has them (M7). */
+const expandHelpers = `document.querySelector('button[aria-label*=" helpers of "]').click()`;
+/** Keyboard focus on the fifth card, with the visible focus ring. */
+const focusCard = `document.querySelectorAll('[data-card]')[4].focus({ focusVisible: true })`;
 
+/**
+ * Every screenshot in docs/public. A test (test/release/screenshots.test.ts) checks that each
+ * image the README and docs reference is listed here.
+ */
 const SHOTS: Shot[] = [
   { file: 'demo-desktop.png', width: 1440, height: 900 },
   { file: 'demo-phone.png', width: 390, height: 844, mobile: true },
@@ -47,6 +62,32 @@ const SHOTS: Shot[] = [
   { file: 'm4-search.png', width: 1280, height: 800, path: '/?q=media' },
   { file: 'm4-phone.png', width: 360, height: 780, mobile: true },
   { file: 'm4-tablet.png', width: 820, height: 1180, mobile: true },
+  // M7: a Nextcloud AIO card with its helpers, and a card whose helper has stopped.
+  {
+    file: 'm7-helpers.png',
+    width: 1280,
+    height: 620,
+    path: '/?q=nextcloud',
+    action: expandHelpers,
+  },
+  {
+    file: 'm7-helper-warning.png',
+    width: 1280,
+    height: 440,
+    path: '/?q=dawarich',
+    action: expandHelpers,
+  },
+  // #85: the editing instance, locked (read-only with "Unlock editing") and unlocked.
+  { file: 'security-read-only.png', width: 1400, height: 820, edit: true, locked: true },
+  { file: 'security-unlocked.png', width: 1400, height: 820, edit: true },
+  {
+    file: 'm4-keyboard-focus.png',
+    width: 1280,
+    height: 820,
+    edit: true,
+    locked: true,
+    action: focusCard,
+  },
   {
     file: 'm4-phone-settings.png',
     width: 360,
@@ -166,7 +207,7 @@ async function main() {
       });
       if (shot.mobile) await page('Emulation.setTouchEmulationEnabled', { enabled: true });
       await page('Page.enable');
-      if (shot.edit) {
+      if (shot.edit && !shot.locked) {
         await page('Page.navigate', { url: base });
         await sleep(500);
         await evaluate(

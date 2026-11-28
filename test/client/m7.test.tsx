@@ -216,6 +216,25 @@ describe('helpers on the app card', () => {
     );
   });
 
+  it('helpers with the same name are told apart by their container name', async () => {
+    services[0]!.helpers = [
+      helper('AIO component', 'running', { id: 'a', containerName: 'nextcloud-aio-imaginary' }),
+      helper('AIO component', 'running', { id: 'b', containerName: 'nextcloud-aio-talk' }),
+      helper('Redis', 'running'),
+    ];
+    await renderApp();
+    fireEvent.click(toggleFor('Nextcloud'));
+    const rows = within(screen.getByRole('list', { name: 'Helpers of Nextcloud' }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    // (Each row starts with the letter avatar's initial: icons are off in this test.)
+    expect(rows).toEqual([
+      'Anextcloud-aio-imaginaryRunning',
+      'Anextcloud-aio-talkRunning',
+      'RRedis app-redisRunning',
+    ]);
+  });
+
   it('cards without helpers have no toggle', async () => {
     await renderApp();
     expect(screen.queryByRole('button', { name: /helpers of Grafana/i })).toBeNull();
