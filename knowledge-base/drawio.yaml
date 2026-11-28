@@ -1,0 +1,10 @@
+name: draw.io
+description: Diagram and whiteboard editor
+icon: draw-io
+category: Productivity
+defaultPort: 8080
+patterns:
+  - jgraph/drawio
+aliases:
+  - drawio
+  - draw-io

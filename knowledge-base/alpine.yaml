@@ -1,0 +1,7 @@
+name: Alpine Linux
+description: Minimal Linux image, used for one-shot helper containers
+icon: alpine-linux
+category: Infrastructure
+patterns:
+  - alpine
+infrastructure: true

@@ -1,0 +1,9 @@
+name: Shlink
+description: Self-hosted URL shortener
+icon: shlink
+category: Productivity
+defaultPort: 8080
+patterns:
+  - shlinkio/shlink
+aliases:
+  - shlink

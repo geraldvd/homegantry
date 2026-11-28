@@ -92,6 +92,11 @@ export interface KnownService {
   icon: string;
   category: string;
   defaultPort?: number;
+  /**
+   * #49: the service has no web UI. Its ports get no link and no HTTP health check; `tcp` is
+   * checked with a TCP connect instead, `udp` not at all.
+   */
+  protocol?: 'tcp' | 'udp';
   patterns: string[];
   aliases: string[];
   /** Traefik router/service names, for services that do not run in Docker. */

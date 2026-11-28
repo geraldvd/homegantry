@@ -1,0 +1,9 @@
+name: ddclient
+description: Dynamic DNS update client
+icon: ddclient
+category: Network
+patterns:
+  - linuxserver/ddclient
+aliases:
+  - ddclient
+infrastructure: true

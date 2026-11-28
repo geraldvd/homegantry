@@ -1,0 +1,10 @@
+name: Samba
+description: SMB file sharing server
+category: Storage
+defaultPort: 445
+protocol: tcp
+patterns:
+  - dperson/samba
+  - crazymax/samba
+aliases:
+  - samba

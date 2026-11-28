@@ -7,6 +7,15 @@ patterns:
   - postgres
   - library/postgres
   - bitnami/postgresql
+  # Library name as some bundles spell it (ghcr.io/nextcloud-releases/aio-postgresql).
+  - postgresql
+  # PostgreSQL with extensions, published as their own images.
+  - postgis/postgis
+  - kartoza/postgis
+  - pgvector/pgvector
+  - tensorchord/pgvecto-rs
+  - timescale/timescaledb
+  - timescale/timescaledb-ha
 aliases:
   - postgres
   - postgresql

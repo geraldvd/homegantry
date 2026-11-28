@@ -1,0 +1,11 @@
+name: Conduit
+description: Lightweight Matrix homeserver written in Rust
+icon: matrix
+category: Communication
+defaultPort: 6167
+patterns:
+  - matrixconduit/matrix-conduit
+  - registry.gitlab.com/famedly/conduit/matrix-conduit
+aliases:
+  - conduit
+  - matrix-conduit

@@ -1,0 +1,12 @@
+name: Postfix
+description: SMTP mail relay
+icon: postfix
+category: Communication
+defaultPort: 587
+protocol: tcp
+patterns:
+  - boky/postfix
+  - juanluisbaptiste/postfix
+aliases:
+  - postfix
+  - smtp-relay

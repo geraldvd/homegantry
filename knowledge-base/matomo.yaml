@@ -1,0 +1,10 @@
+name: Matomo
+description: Privacy-friendly web analytics
+icon: matomo
+category: Monitoring
+defaultPort: 80
+patterns:
+  - matomo
+  - bitnami/matomo
+aliases:
+  - matomo

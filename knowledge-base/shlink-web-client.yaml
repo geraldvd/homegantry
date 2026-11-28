@@ -1,0 +1,10 @@
+name: Shlink Web Client
+description: Web interface for Shlink
+icon: shlink
+category: Productivity
+defaultPort: 8080
+patterns:
+  - shlinkio/shlink-web-client
+aliases:
+  - shlink-web-client
+  - shlink-web

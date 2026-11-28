@@ -6,5 +6,7 @@ defaultPort: 8080
 patterns:
   - containrrr/watchtower
   - ghcr.io/containrrr/watchtower
+  # Maintained fork.
+  - nickfedor/watchtower
 aliases:
   - watchtower

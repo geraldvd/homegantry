@@ -1,0 +1,9 @@
+name: Mailpit
+description: Email and SMTP testing tool with a web UI
+icon: mailpit
+category: Development
+defaultPort: 8025
+patterns:
+  - axllent/mailpit
+aliases:
+  - mailpit

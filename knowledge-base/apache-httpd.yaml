@@ -1,0 +1,10 @@
+name: Apache HTTP Server
+description: The Apache web server
+icon: apache
+category: Network
+defaultPort: 80
+patterns:
+  - httpd
+aliases:
+  - httpd
+  - apache

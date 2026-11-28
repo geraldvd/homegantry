@@ -1,0 +1,6 @@
+name: BusyBox
+description: Minimal Unix tool box, used for one-shot helper containers
+category: Infrastructure
+patterns:
+  - busybox
+infrastructure: true

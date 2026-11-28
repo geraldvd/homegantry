@@ -1,0 +1,11 @@
+name: Guacamole daemon
+description: Protocol proxy (guacd) used by Apache Guacamole
+icon: guacamole
+category: Infrastructure
+defaultPort: 4822
+protocol: tcp
+patterns:
+  - guacamole/guacd
+aliases:
+  - guacd
+infrastructure: true

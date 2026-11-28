@@ -1,0 +1,9 @@
+name: MailHog
+description: Email testing tool with a web UI
+icon: mailhog
+category: Development
+defaultPort: 8025
+patterns:
+  - mailhog/mailhog
+aliases:
+  - mailhog

@@ -23,6 +23,8 @@ const INTENDED_CHANGES: Record<string, { before: string; after: string }> = {
   'ghcr.io/crowdsecurity/traefik-bouncer': { before: 'Traefik', after: 'CrowdSec Bouncer' },
   // M3 gate: the Nginx Proxy Manager image by jlesage was Nginx by substring; it is NPM now.
   'jlesage/nginx-proxy-manager': { before: 'Nginx', after: 'Nginx Proxy Manager' },
+  // M7: the All-in-One master container is its own entry (it is not Nextcloud's web UI).
+  'nextcloud/all-in-one': { before: 'Nextcloud', after: 'Nextcloud AIO' },
 };
 
 /** Real images the old rule matched by accident and that are now unrecognised (#13 c). */
@@ -47,7 +49,6 @@ const KEPT_VARIANTS: Array<[image: string, name: string]> = [
   ['mysql/mysql-server:8', 'MySQL'],
   ['nginxinc/nginx-unprivileged:stable', 'Nginx'],
   ['haproxytech/haproxy-debian:3', 'HAProxy'],
-  ['nextcloud/all-in-one:latest', 'Nextcloud'],
   // M3 gate follow-ups (review of #43): real variants that had lost their match.
   ['redis/redis-stack:latest', 'Redis'],
   ['redis/redis-stack-server:7.4.0-v0', 'Redis'],

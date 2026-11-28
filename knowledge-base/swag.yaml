@@ -1,0 +1,9 @@
+name: SWAG
+description: Nginx reverse proxy with automatic certificates (LinuxServer.io)
+icon: linuxserver-io
+category: Network
+defaultPort: 443
+patterns:
+  - linuxserver/swag
+aliases:
+  - swag

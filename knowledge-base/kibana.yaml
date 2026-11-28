@@ -1,0 +1,10 @@
+name: Kibana
+description: Search and visualisation UI for Elasticsearch
+icon: kibana
+category: Monitoring
+defaultPort: 5601
+patterns:
+  - kibana
+  - docker.elastic.co/kibana/kibana
+aliases:
+  - kibana
