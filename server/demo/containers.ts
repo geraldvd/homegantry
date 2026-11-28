@@ -134,10 +134,11 @@ export const exampleLab: Dockerode.ContainerInfo[] = [
 
 /** Dev fixture and demo: services added in M3, and images the knowledge base does not recognise. */
 export const knowledgeBaseExamples: Dockerode.ContainerInfo[] = [
+  // Its database and dump sidecar are in `helperExamples` (M7).
   container({
     name: 'dawarich',
     image: 'freikin/dawarich:latest',
-    project: 'home',
+    project: 'dawarich',
     ports: [{ PrivatePort: 3000, PublicPort: 3010 }],
   }),
   container({
@@ -236,9 +237,108 @@ export const demoExtras: Dockerode.ContainerInfo[] = [
   }),
 ];
 
+const AIO = 'ghcr.io/nextcloud-releases';
+
+/**
+ * M7: every container of a Nextcloud All-in-One install, as its master container creates them:
+ * no Compose labels, a shared `nextcloud-aio-` name prefix. The Apache container is the web
+ * entry point. `state` / `status` set a container's Docker state and status text by short name
+ * (`redis`, `talk`, ...).
+ */
+export function aioContainers(
+  opts: { state?: Partial<Record<string, string>>; status?: Partial<Record<string, string>> } = {},
+): Dockerode.ContainerInfo[] {
+  const aio = (name: string, image: string, extra: Partial<Parameters<typeof container>[0]> = {}) =>
+    container({
+      id: `id-nextcloud-aio-${name}`,
+      name: `nextcloud-aio-${name}`,
+      image: `${AIO}/${image}:latest`,
+      project: null,
+      state: opts.state?.[name] ?? 'running',
+      status: opts.status?.[name],
+      ...extra,
+    });
+  return [
+    container({
+      id: 'id-nextcloud-aio-mastercontainer',
+      name: 'nextcloud-aio-mastercontainer',
+      image: `${AIO}/all-in-one:latest`,
+      project: null,
+      ports: [{ PrivatePort: 8080, PublicPort: 8080 }],
+    }),
+    aio('apache', 'aio-apache', {
+      ports: [{ PrivatePort: 11000, PublicPort: 11000 }],
+      labels: { 'traefik.http.routers.files.rule': 'Host(`files.example.com`)' },
+    }),
+    aio('nextcloud', 'aio-nextcloud'),
+    aio('database', 'aio-postgresql'),
+    aio('redis', 'aio-redis'),
+    aio('imaginary', 'aio-imaginary'),
+    aio('notify-push', 'aio-notify-push'),
+    aio('whiteboard', 'aio-whiteboard'),
+    aio('talk', 'aio-talk', { ports: [{ PrivatePort: 3478, PublicPort: 3478 }] }),
+    aio('collabora', 'aio-collabora'),
+    aio('watchtower', 'aio-watchtower'),
+    aio('domaincheck', 'aio-domaincheck'),
+  ];
+}
+
+/** M7: a Compose stack of one recognised app, its PostGIS database and a dump sidecar. */
+export function appWithDbAndDump(
+  project = 'tracker',
+  opts: { dumpState?: string; dumpStatus?: string } = {},
+): Dockerode.ContainerInfo[] {
+  return [
+    container({
+      id: `id-${project}-app`,
+      name: `${project}-app`,
+      service: 'app',
+      image: 'freikin/dawarich:latest',
+      project,
+      ports: [{ PrivatePort: 3000, PublicPort: 3010 }],
+    }),
+    ...dbAndDump(project, opts),
+  ];
+}
+
+function dbAndDump(
+  project: string,
+  opts: { dumpState?: string; dumpStatus?: string } = {},
+): Dockerode.ContainerInfo[] {
+  return [
+    container({
+      id: `id-${project}-db`,
+      name: `${project}_db`,
+      service: `${project}_db`,
+      image: 'postgis/postgis:17-3.5-alpine',
+      project,
+    }),
+    container({
+      id: `id-${project}-db-dump`,
+      name: `${project}-db-dump`,
+      service: 'db-dump',
+      image: 'example/postgres-dump:1',
+      project,
+      state: opts.dumpState,
+      status: opts.dumpStatus,
+    }),
+  ];
+}
+
+/**
+ * Dev fixture and demo (M7): helper containers that fold into their app's card. A Nextcloud AIO
+ * install (no Compose project) and Dawarich's database plus a dump sidecar that has stopped, so
+ * the Dawarich card shows the helper warning.
+ */
+export const helperExamples: Dockerode.ContainerInfo[] = [
+  ...aioContainers(),
+  ...dbAndDump('dawarich', { dumpState: 'exited', dumpStatus: 'Exited (1) 2 hours ago' }),
+];
+
 /** Every container of the example lab: what `npm run dev:fixture` and demo mode list. */
 export const demoContainers: Dockerode.ContainerInfo[] = [
   ...exampleLab,
   ...knowledgeBaseExamples,
   ...demoExtras,
+  ...helperExamples,
 ];

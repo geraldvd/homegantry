@@ -214,11 +214,11 @@ describe('demo mode: quiet logs (#86)', () => {
 });
 
 describe('demo mode: the example lab', () => {
-  it('shows 20–30 services across stacks, categories and hosts', async () => {
+  it('shows about 30 cards across stacks, categories and hosts', async () => {
     const { app } = await demoApp();
     const { body } = await request(app).get('/api/services').expect(200);
     expect(body.length).toBeGreaterThanOrEqual(20);
-    expect(body.length).toBeLessThanOrEqual(30);
+    expect(body.length).toBeLessThanOrEqual(32);
     const stacks = new Set(body.map((s: { stack?: string }) => s.stack).filter(Boolean));
     const categories = new Set(body.map((s: { category: string }) => s.category));
     const hosts = new Set(
@@ -251,6 +251,28 @@ describe('demo mode: the example lab', () => {
       0,
     );
     expect(body.some((s: { status: string }) => s.status === 'stopped')).toBe(true);
+  });
+
+  it('M7: folds the AIO-like install and the Dawarich database + dump stack', async () => {
+    const { app } = await demoApp();
+    const { body } = await request(app).get('/api/services').expect(200);
+    type Card = {
+      id: string;
+      name: string;
+      helpers?: Array<{ containerName: string; status: string }>;
+    };
+    const aio = (body as Card[]).find((s) => s.id === 'id-nextcloud-aio-apache');
+    expect(aio).toMatchObject({ name: 'Nextcloud' });
+    expect(aio!.helpers).toHaveLength(11);
+    const dawarich = (body as Card[]).find((s) => s.id === 'id-dawarich');
+    expect(dawarich!.helpers!.map((h) => [h.containerName, h.status])).toEqual([
+      ['dawarich-db-dump', 'stopped'],
+      ['dawarich_db', 'running'],
+    ]);
+    // Neither shows up as a card of its own.
+    const ids = (body as Card[]).map((s) => s.id);
+    expect(ids).not.toContain('id-nextcloud-aio-database');
+    expect(ids).not.toContain('id-dawarich-db-dump');
   });
 
   it('uses only example hosts and addresses', async () => {
@@ -338,11 +360,14 @@ describe('one source for the example lab', () => {
     expect(fixtureContainers.exampleLab).toBe(demoData.exampleLab);
     expect(fixtureContainers.knowledgeBaseExamples).toBe(demoData.knowledgeBaseExamples);
     expect(fixtureContainers.container).toBe(demoData.container);
+    expect(fixtureContainers.helperExamples).toBe(demoData.helperExamples);
+    expect(fixtureContainers.aioContainers).toBe(demoData.aioContainers);
     expect(fixtureTraefik.exampleTraefik).toBe(demoTraefikData.exampleTraefik);
     expect(demoData.demoContainers).toEqual([
       ...demoData.exampleLab,
       ...demoData.knowledgeBaseExamples,
       ...demoData.demoExtras,
+      ...demoData.helperExamples,
     ]);
   });
 
@@ -363,6 +388,10 @@ describe('one source for the example lab', () => {
     const { app } = await demoApp();
     const { body } = await request(app).get('/api/services');
     const ids = new Set(body.map((s: { id: string }) => s.id));
+    // M7: and every helper folded into a card.
+    for (const s of body as Array<{ helpers?: Array<{ id: string }> }>) {
+      for (const h of s.helpers ?? []) ids.add(h.id);
+    }
     // Every container except the hidden infrastructure one (MariaDB).
     for (const c of demoData.demoContainers.filter((c) => c.Image !== 'mariadb:11')) {
       expect(ids, c.Id).toContain(c.Id);

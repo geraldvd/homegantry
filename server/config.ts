@@ -35,7 +35,8 @@ export const config = {
   excludeSelf: envBool('HOMEGANTRY_EXCLUDE_SELF', true),
   dataDir: envString('HOMEGANTRY_DATA_DIR', './data'),
   logLevel: envString('HOMEGANTRY_LOG_LEVEL', 'info'),
-  composeOnly: envBool('HOMEGANTRY_COMPOSE_ONLY', true),
+  // The demo's Nextcloud AIO containers have no Compose project (M7), so it lists all by default.
+  composeOnly: envBool('HOMEGANTRY_COMPOSE_ONLY', !demo),
   // `cdn`, `off` or a self-hosted base URL (see server/icons.ts).
   iconSource: envString('HOMEGANTRY_ICON_SOURCE', 'cdn'),
   // ---- security (see docs/guide/security.md) ----

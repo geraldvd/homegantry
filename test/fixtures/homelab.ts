@@ -2,81 +2,14 @@
  * M7 fixtures: a Nextcloud All-in-One install (created by its master container, no Compose
  * project) and a "typical homelab" with the stacks people actually run. Made up, generic values
  * only: `example.com` hosts, no real lab's names.
+ *
+ * The AIO and app + database + dump builders live with the demo (one source, see
+ * server/demo/containers.ts).
  */
 import type Dockerode from 'dockerode';
-import { container } from './containers.js';
+import { aioContainers, appWithDbAndDump, container } from './containers.js';
 
-const AIO = 'ghcr.io/nextcloud-releases';
-
-/**
- * Every container of a Nextcloud AIO install, as its master container creates them: no Compose
- * labels, a shared `nextcloud-aio-` name prefix. The Apache container is the web entry point.
- */
-export function aioContainers(
-  opts: { state?: Partial<Record<string, string>>; status?: Partial<Record<string, string>> } = {},
-): Dockerode.ContainerInfo[] {
-  const aio = (name: string, image: string, extra: Parameters<typeof container>[0] | object = {}) =>
-    container({
-      id: `id-nextcloud-aio-${name}`,
-      name: `nextcloud-aio-${name}`,
-      image: `${AIO}/${image}:latest`,
-      project: null,
-      state: opts.state?.[name] ?? 'running',
-      status: opts.status?.[name],
-      ...extra,
-    });
-  return [
-    container({
-      id: 'id-nextcloud-aio-mastercontainer',
-      name: 'nextcloud-aio-mastercontainer',
-      image: `${AIO}/all-in-one:latest`,
-      project: null,
-      ports: [{ PrivatePort: 8080, PublicPort: 8080 }],
-    }),
-    aio('apache', 'aio-apache', {
-      ports: [{ PrivatePort: 11000, PublicPort: 11000 }],
-      labels: { 'traefik.http.routers.files.rule': 'Host(`files.example.com`)' },
-    }),
-    aio('nextcloud', 'aio-nextcloud'),
-    aio('database', 'aio-postgresql'),
-    aio('redis', 'aio-redis'),
-    aio('imaginary', 'aio-imaginary'),
-    aio('notify-push', 'aio-notify-push'),
-    aio('whiteboard', 'aio-whiteboard'),
-    aio('talk', 'aio-talk', { ports: [{ PrivatePort: 3478, PublicPort: 3478 }] }),
-    aio('collabora', 'aio-collabora'),
-    aio('watchtower', 'aio-watchtower'),
-    aio('domaincheck', 'aio-domaincheck'),
-  ];
-}
-
-/** A Compose stack: one recognised app, its PostGIS database and a dump sidecar. */
-export function appWithDbAndDump(project = 'tracker'): Dockerode.ContainerInfo[] {
-  return [
-    container({
-      id: `id-${project}-app`,
-      name: `${project}-app`,
-      service: 'app',
-      image: 'freikin/dawarich:latest',
-      project,
-      ports: [{ PrivatePort: 3000, PublicPort: 3010 }],
-    }),
-    container({
-      id: `id-${project}-db`,
-      name: `${project}_db`,
-      service: `${project}_db`,
-      image: 'postgis/postgis:17-3.5-alpine',
-      project,
-    }),
-    container({
-      id: `id-${project}-db-dump`,
-      name: `${project}-db-dump`,
-      service: 'db-dump',
-      image: 'example/postgres-dump:1',
-      project,
-    }),
-  ];
-}
+export { aioContainers, appWithDbAndDump };
 
 /**
  * A typical homelab: media, photos, documents, a Nextcloud AIO, home automation and a few own
