@@ -22,9 +22,13 @@ Prepared 2026-11-28. Rules of other sites were checked that day; check them agai
 - [ ] **Issue templates OK:** bug report, feature request and missing service open correctly from
       <https://github.com/geraldvd/homegantry/issues/new/choose>; private vulnerability reporting is enabled on the
       Security tab (SECURITY.md links to it).
-- [ ] **No private details anywhere:** demo data, screenshots and docs use only `example.com` and `192.168.1.x`.
+- [x] **No private details anywhere:** demo data, screenshots and docs use only `example.com` and `192.168.1.x`
+      (checked 2026-11-28).
 
 ## 2. Repository settings (GitHub → Settings / About)
+
+- [x] Description, website and topics below are set (2026-11-28).
+- [ ] Social preview image uploaded (manual step, see below).
 
 **Description** (max. 350 characters on GitHub):
 
