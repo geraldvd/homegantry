@@ -175,7 +175,8 @@ async function checkTarget(
   if (sameResult(previous, health)) {
     const last = announced.get(target.id);
     if (last !== undefined && now - last < HEALTH_REFRESH_MS) return;
-  } else if (health.status !== 'up') {
+  } else if (health.status !== 'up' && !config.demo) {
+    // #86: demo mode's results are made up; logging them would only fill a public demo's logs.
     const detail = health.httpStatus ? `${health.reason} ${health.httpStatus}` : health.reason;
     console.warn(`[health] ${logTarget(target.url)} is ${health.status} (${detail})`);
   }

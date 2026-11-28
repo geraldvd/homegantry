@@ -14,6 +14,7 @@ import * as demoData from '../../server/demo/containers.js';
 import { container } from '../../server/demo/containers.js';
 import { demoDockerClient } from '../../server/demo/docker.js';
 import * as demoTraefikData from '../../server/demo/traefik.js';
+import { exampleHealth } from '../../server/demo/health.js';
 import { demoManualServices } from '../../server/demo/manual.js';
 import * as fixtureContainers from '../fixtures/containers.js';
 import * as fixtureTraefik from '../fixtures/traefik.js';
@@ -39,7 +40,7 @@ const TOKEN = 'change-me-0123456789abcdefghij';
 const cleanups: Array<() => unknown> = [];
 
 beforeEach(() => {
-  // The demo's "down" examples are logged like real ones; keep the test output readable.
+  // Keep the test output readable (and let the #86 tests read what was logged).
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -162,6 +163,52 @@ describe('demo mode: no Docker, Traefik or network access', () => {
     const auth = await import('../../server/auth.js');
     expect(auth.securitySummary().info.join('\n')).toMatch(/demo mode/);
     expect(s.config.demo).toBe(true);
+  });
+});
+
+describe('demo mode: quiet logs (#86)', () => {
+  it('does not log the made-up health transitions of the example lab', async () => {
+    const s = await loadWithBackends(true);
+    await s.fullScan();
+    await s.checkServicesNow();
+    await s.checkServicesNow();
+    const logged = [
+      ...vi.mocked(console.warn).mock.calls,
+      ...vi.mocked(console.log).mock.calls,
+    ].map((args) => args.join(' '));
+    expect(logged.filter((line) => line.includes('[health]'))).toEqual([]);
+    // The lab does have "down" examples: they are shown, only not logged.
+    expect(Object.values(exampleHealth).filter((state) => state !== 'up').length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it('(control) outside demo mode a service going down is logged', async () => {
+    const s = await loadWithBackends(false, {}, { routers: [], services: [], middlewares: [] });
+    s.setDockerClient(
+      demoDockerClient([
+        container({
+          name: 'app',
+          image: 'example/app:1',
+          project: 'x',
+          // Nothing listens on port 9 (discard) on the loopback address.
+          labels: { 'homegantry.url': 'http://127.0.0.1:9' },
+        }),
+      ]),
+    );
+    await s.fullScan();
+    await s.checkServicesNow();
+    const warned = vi.mocked(console.warn).mock.calls.map((args) => args.join(' '));
+    expect(warned.some((line) => line.includes('[health]'))).toBe(true);
+  });
+
+  it('logs one line at start that demo mode is on', async () => {
+    await loadWithBackends(true);
+    const auth = await import('../../server/auth.js');
+    const { errors, info } = auth.securitySummary();
+    expect(errors).toEqual([]);
+    expect(info).toHaveLength(1);
+    expect(info[0]).toMatch(/^demo mode/);
   });
 });
 
