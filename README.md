@@ -5,7 +5,7 @@
 
 **A homelab dashboard that builds itself from your running Docker containers: no YAML to maintain.**
 
-HomeGantry reads Docker (and optionally Traefik), recognises 200+ self-hosted services by their image, and shows
+HomeGantry reads Docker (and optionally Traefik), recognises 250+ self-hosted services by their image, and shows
 each one with its link, icon, health status and whether it is public, behind SSO or private. Labels and the UI are
 only for exceptions. Read-only by default, one small container.
 
@@ -57,7 +57,7 @@ Needs Docker Engine 20.10+ and Compose v2; images for `linux/amd64` and `linux/a
 
 ## Features
 
-- **Zero-config discovery** — every running Compose container, recognised from a knowledge base of 200+ services
+- **Zero-config discovery** — every running Compose container, recognised from a knowledge base of 250+ services
   (name, icon, category); one small YAML file per service to add more
 - **Traefik aware** — links from router rules or the Traefik API, which also finds non-Docker services (a NAS,
   Proxmox, ...)

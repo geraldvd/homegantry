@@ -64,17 +64,28 @@ entry already uses. CI runs the same check.
 
 A pattern names a whole repository. Registry, tag and digest are handled for you:
 
-| Pattern               | Matches                                                      | Does not match                       |
-| --------------------- | ------------------------------------------------------------ | ------------------------------------ |
-| `redis`               | `redis:7`, `docker.io/library/redis`, `bitnami/redis`        | `redis-exporter`, `example/redis-db` |
-| `linuxserver/sonarr`  | `lscr.io/linuxserver/sonarr:4`, `ghcr.io/linuxserver/sonarr` | `example/sonarr`                     |
-| `ghcr.io/example/app` | `ghcr.io/example/app:1`                                      | `quay.io/example/app`, `example/app` |
-| `example/app-*`       | `example/app-web`, `ghcr.io/example/app-worker:1`            | `example/app`, `example/app/nested`  |
+| Pattern               | Matches                                                            | Does not match                       |
+| --------------------- | ------------------------------------------------------------------ | ------------------------------------ |
+| Pattern               | Matches                                                            | Does not match                       |
+| --------------------- | ---------------------------------------------------------------    | ------------------------------------ |
+| `redis`               | `redis:7`, `docker.io/library/redis`, `bitnami/redis`              | `redis-exporter`, `example/redis-db` |
+| `redis` (variant)     | `ghcr.io/example/aio-redis`, `example/docker-redis`                | `aio-redis`, `example/my-app-redis`  |
+| `linuxserver/sonarr`  | `lscr.io/linuxserver/sonarr:4`, `ghcr.io/linuxserver/sonarr`       | `example/sonarr`                     |
+| `example/app`         | `ghcr.io/example-releases/app`, `example-hq/app`, `exampleinc/app` | `other/app`, `examples/app`          |
+| `ghcr.io/example/app` | `ghcr.io/example/app:1`                                            | `quay.io/example/app`, `example/app` |
+| `example/app-*`       | `example/app-web`, `ghcr.io/example/app-worker:1`                  | `example/app`, `example/app/nested`  |
 
 - Without a registry, a pattern matches on any registry and below any namespace or mirror prefix.
 - With a registry, it matches only that registry.
+- **Vendor variants:** the organisation may be spelled differently, as long as the image name is the same:
+  separators are ignored, and one suffix such as `-releases`, `-app`, `-io`, `-hq`, `-org`, `inc` or `-labs` may be
+  added or left out (`nextcloud-releases/all-in-one` matches `nextcloud/all-in-one`).
+- **Bundle prefix:** a one-segment (library) pattern also matches the image name behind a one-word prefix, below a
+  namespace (`nextcloud-releases/aio-postgresql` matches `postgresql`). A suffix never matches: `redis-exporter` is
+  a different tool.
 - `*` is an explicit glob and stays within one path segment.
-- If several entries match, the most specific pattern wins: a literal before a glob, then the longest.
+- If several entries match, the most specific pattern wins: an exact repository, then a variant, then a glob; among
+  those the longest pattern.
 
 ### Order of precedence
 

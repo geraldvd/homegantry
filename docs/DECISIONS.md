@@ -254,3 +254,39 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
   there automatically. The domain is verified on the GitHub account to prevent takeover, and HTTPS is enforced.
   Supersedes "No custom domain for now" in the M6 gate entry. — The project owns the domain; one stable address for
   the README, the launch post and awesome-selfhosted.
+- 2026-11-28 — Image matching (M7): besides the exact repository, a pattern matches two kinds of variant — the same
+  image name under a variant of the vendor's organisation (separators ignored, plus at most one suffix such as
+  `-releases`, `-app`, `-io`, `-hq`, `inc`, `-labs`; list `VENDOR_SUFFIXES` in `server/image-ref.ts`), and a
+  one-segment library pattern behind a one-word bundle prefix below a namespace (`nextcloud-releases/aio-redis` is
+  Redis). An exact match beats a variant, a variant beats a glob. The image name itself never varies otherwise. —
+  The misses on real labs were vendor spellings (`nextcloud-releases`, `paperlessngx`) and bundled databases; fixing
+  the rule finds the next ones too. Tool images with a suffix (`redis-exporter`, `postgres-backup`) stay
+  unrecognised, as decided for #13 c. Distinct products built on PostgreSQL (PostGIS, pgvector, TimescaleDB) get
+  explicit patterns instead of a fuzzier rule.
+- 2026-11-28 — Nextcloud All-in-One (M7): `aio-apache` is Nextcloud (it serves the web UI), the master container
+  (`nextcloud/all-in-one`) is its own entry "Nextcloud AIO", and every other `aio-*` container is "Nextcloud AIO
+  component" (infrastructure), except the database and cache, which match PostgreSQL and Redis. `nextcloud/all-in-one`
+  used to be Nextcloud (`test/server/kb-migration.test.ts`). — One Nextcloud card instead of about twelve; the master
+  container has its own interface and is not the Nextcloud web UI.
+- 2026-11-28 — The knowledge base gains 34 entries (M7): the missing services named in #93 and the 20 most-pulled
+  self-hosted images on Docker Hub it did not recognise (pull counts read from the Docker Hub API on 2026-11-28; the
+  list is in the M7 part 1 pull request). `busybox` and `alpine` are infrastructure (one-shot helpers). — Fewer cards
+  in **Other** on a typical lab.
+- 2026-11-28 — Non-HTTP ports (#49): UDP ports, a fixed list of well-known non-HTTP ports (`NON_HTTP_PORTS` in
+  `server/ports.ts`) and knowledge-base entries with the new `protocol: tcp|udp` get no port link and no HTTP check;
+  the next published TCP port is linked instead. Without a link, a TCP port gets a TCP connect check (health
+  `check: "tcp"`, "TCP port check" in the tooltip) when `HOMEGANTRY_HOST` is set; UDP gets none. An explicit URL
+  (label, override, Traefik) still means HTTP. — A TURN or SMTP container showed as Down although it was fine; a TCP
+  connect is the cheapest check that still says whether the port is open, and sends nothing. Alternatives: no check
+  at all for these ports (loses a useful signal), protocol-specific probes (SMTP banner, STUN binding; more code for
+  little gain).
+- 2026-11-28 — Demo mode does not log its made-up health transitions (#86); `docs/guide/demo.md` lists the settings
+  it ignores. — The results are fixed examples; logging them only filled a public demo's logs with fake "down" lines.
+- 2026-11-28 — npm audit dev findings (#87): vitest and `@vitest/coverage-v8` move from 3.2 to 4.1 (a major, but no
+  code or config change was needed and the whole suite passes); that fixes tinypool (critical), `@vitest/mocker`,
+  glob, minimatch and test-exclude. Not applicable and left open: esbuild ≤ 0.24.2 → vite ≤ 6.4.3 → vitepress ≤ 1.6.4
+  (GHSA-67mh-4wv8-2f99, no fix released for vitepress 1.x). It only affects `npm run docs:dev`: while the docs dev
+  server runs, a website open in the same browser could read its responses, which are the public docs. CI only runs
+  `docs:build`, and the docs image serves static files. Revisit when vitepress 2 is released. vite 8 for the app and
+  vitest 5 stay with Dependabot's major group. — Each finding is fixed or has a reason; majors that need code changes
+  keep their own PR.
