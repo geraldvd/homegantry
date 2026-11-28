@@ -5,6 +5,7 @@ category: Databases
 defaultPort: 8123
 patterns:
   - clickhouse/clickhouse-server
+  - yandex/clickhouse-server
 aliases:
   - clickhouse
 infrastructure: true

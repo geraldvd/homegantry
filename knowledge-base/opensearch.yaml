@@ -1,0 +1,10 @@
+name: OpenSearch
+description: Open-source search and analytics engine (fork of Elasticsearch)
+icon: opensearch
+category: Databases
+defaultPort: 9200
+patterns:
+  - opensearchproject/opensearch
+aliases:
+  - opensearch
+infrastructure: true
