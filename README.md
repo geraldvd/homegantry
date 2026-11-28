@@ -59,6 +59,8 @@ Needs Docker Engine 20.10+ and Compose v2; images for `linux/amd64` and `linux/a
 
 - **Zero-config discovery** — every running Compose container, recognised from a knowledge base of 250+ services
   (name, icon, category); one small YAML file per service to add more
+- **One card per app** — databases, caches, backup sidecars and the containers of apps like Nextcloud All-in-One fold
+  into their app's card, with their status and a warning when one is down
 - **Traefik aware** — links from router rules or the Traefik API, which also finds non-Docker services (a NAS,
   Proxmox, ...)
 - **Exposure badges** — Public, SSO or Private, derived from each route's Traefik middlewares

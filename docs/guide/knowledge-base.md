@@ -52,11 +52,13 @@ aliases:
 | `aliases`        | \*       | Compose service / container names. Case, `-`, `_` and `.` are ignored                                    |
 | `traefik`        | \*       | Traefik router/service names, for services that do not run in Docker (Proxmox, a NAS, a router)          |
 | `infrastructure` | no       | `true` hides the service by default (databases, caches, agents, socket proxies)                          |
+| `partOf`         | no       | Id (file name) of the app this image only exists as a part of; it folds into that app's card             |
 
 \* An entry needs at least one of `patterns`, `aliases` or `traefik`.
 
-`npm run kb:check` fails on an invalid entry, an unknown icon slug, or a pattern, alias or Traefik name that another
-entry already uses. CI runs the same check.
+`npm run kb:check` fails on an invalid entry, an unknown icon slug, a pattern, alias or Traefik name that another
+entry already uses, or a `partOf` that does not name another entry (or names one that is itself part of an app). CI
+runs the same check.
 
 ## Matching rules
 
@@ -117,6 +119,66 @@ source is skipped.
 
 A knowledge-base entry is looked up by compose service name, then container name, then image. Services without a
 container are looked up by Traefik router name, then service name.
+
+## Helper containers
+
+A helper is a container that only exists for another app: its database, cache, a dump or backup sidecar, a worker,
+or one of the many containers of an app like Nextcloud All-in-One. Helpers are shown on the app's card ("+N helpers",
+see [Using the dashboard](/guide/using-the-dashboard#helpers)) instead of as cards of their own, and they are not
+health-checked. A container becomes a helper by the first rule that applies:
+
+1. **You say so.** An override from the edit dialog, else the `homegantry.partof` label, names the container or
+   Compose service to attach to. `none` keeps a card of its own.
+2. **The knowledge base says so.** The entry that names the image has `partOf: <id>`, or the image also matches an
+   entry with `partOf` (so `aio-postgresql` is PostgreSQL and still part of Nextcloud). It folds into the one
+   container of that app: in the same Compose project first, else the one with the longest shared name prefix
+   (`nextcloud-aio-…`). If there is no such container, or several, it stays a card of its own.
+3. **The Compose rule.** In a Compose project with **exactly one recognised app**, these containers attach to it:
+   - containers whose entry is `infrastructure: true` (databases, caches, ...), and
+   - containers whose Compose service or container name is a helper name, or ends in `-`, `_` or `.` plus one:
+     `db`, `database`, `postgres`, `postgresql`, `mysql`, `mariadb`, `mongo`, `mongodb`, `redis`, `valkey`, `cache`,
+     `memcached`, `broker`, `dump`, `backup`, `cron`, `worker`, `migrate`, `init` (a trailing replica number such as
+     `-1` is ignored). So `db`, `app_db`, `db-dump` and `nextcloud-cron` are helpers; `dbeaver` and `redis-commander`
+     are not.
+
+   A recognised app is a container named by the knowledge base (not infrastructure, no `partOf`) or by a
+   `homegantry.name` / `homepage.name` label, whose name is not a helper name. With zero or several apps in a project
+   nothing is folded: HomeGantry does not guess.
+
+A container hidden in the edit dialog is never folded, and helpers do not nest. In the knowledge base, use `partOf`
+for images that only make sense with one app:
+
+```yaml
+name: Immich Machine Learning
+description: Machine-learning worker for Immich
+icon: immich
+category: Storage
+patterns:
+  - ghcr.io/immich-app/immich-machine-learning
+infrastructure: true
+partOf: immich
+```
+
+Nextcloud All-in-One is the example of a group without a Compose project: its master container creates the other
+containers. `aio-apache` (the web entry point) is Nextcloud itself; the master container ("Nextcloud AIO", with its
+own link to the AIO interface) and every other `aio-*` container have `partOf: nextcloud`. With
+`HOMEGANTRY_COMPOSE_ONLY=true` (the default) containers without a Compose project are not shown at all; set it to
+`false` to see an AIO install.
+
+## Your own apps
+
+The knowledge base only knows public images. Your own apps (a locally built image, a private registry) land in
+**Other** with a letter avatar. Name and categorise them with labels:
+
+```yaml
+labels:
+  homegantry.name: 'Team API'
+  homegantry.icon: 'fastapi' # a dashboard-icons slug, or an image URL
+  homegantry.category: 'Development'
+```
+
+or, with editing unlocked, in the edit dialog (stored as an override). See [Docker labels](/guide/docker-labels). If
+it is a public image others run too, add it to the knowledge base instead.
 
 ## Coverage report
 

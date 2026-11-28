@@ -37,3 +37,7 @@ aliases:
 
 # Optional: hide by default (databases, caches, agents, socket proxies).
 # infrastructure: true
+
+# Optional: the id (file name) of the app this image only exists as a part of. Its containers
+# are then shown as helpers on that app's card.
+# partOf: my-app

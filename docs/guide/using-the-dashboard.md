@@ -44,6 +44,37 @@ ring, dialogs and the settings drawer keep focus inside until you close them, an
 When you hide a service (the eye button on its card, or **Hidden** in the edit dialog), focus moves to the next card,
 or to the previous one if it was the last.
 
+## Helpers
+
+A database, a cache, a dump or backup sidecar or the many containers of an app such as Nextcloud All-in-One are not
+cards of their own: they are **helpers** of the app's card. The card shows **+N helpers**; click it to list each helper
+with its status (**Running**, **Stopped**, **Restarting**, **Unhealthy**, or **Finished** for a one-shot job that
+exited without an error). A helper with its own interface, like the Nextcloud AIO master container, links to it.
+
+If a helper is stopped, restarting or unhealthy, the **+N helpers** button turns amber with a warning sign. The app's
+own status does not change: a running Nextcloud with a stopped Redis is still **Up**, with the warning next to it.
+Helpers are not health-checked.
+
+![A Nextcloud card with its helpers expanded](/m7-helpers.png)
+
+![A card whose dump sidecar has stopped: the helpers button shows a warning](/m7-helper-warning.png)
+
+To change what is folded, unlock editing and open the edit dialog:
+
+- **Card**: _Automatic_ (the [rules](/guide/knowledge-base#helper-containers)), _Always its own card_, or
+  _Helper of …_ any other card.
+- **Helpers** (on an app's card): **Detach** gives that helper its own card again.
+
+The same works with the `homegantry.partof` [label](/guide/docker-labels#helper-containers). To see every container as
+a card of its own, turn on **Show helpers as separate cards** in the settings.
+
+## Your own apps (the Other group)
+
+Containers HomeGantry does not recognise land in **Other**, with a letter avatar. One line at the top of the group
+says how to fix that: give the container a name, icon and category with the `homegantry.name`, `homegantry.icon`
+and `homegantry.category` [labels](/guide/docker-labels), or in the edit dialog. If it is a public image, add it to
+the [knowledge base](/guide/knowledge-base#add-a-service-to-the-knowledge-base) for everyone.
+
 ## Editing a service
 
 With editing unlocked, the pencil on a card (or <kbd>e</kbd>) opens the edit dialog. Only the fields you change are
@@ -94,4 +125,5 @@ visible (there is no hover).
 <p>
   <img src="/m4-phone.png" alt="Dashboard on a 360 px phone" width="240" />
   <img src="/m4-tablet.png" alt="Dashboard on an 820 px tablet" width="340" />
+  <img src="/m4-phone-settings.png" alt="The settings drawer on a 360 px phone" width="240" />
 </p>
