@@ -169,14 +169,15 @@ describe('demo mode: no Docker, Traefik or network access', () => {
 describe('demo mode: quiet logs (#86)', () => {
   it('does not log the made-up health transitions of the example lab', async () => {
     const s = await loadWithBackends(true);
-    await s.fullScan();
+    await s.startWatching();
     await s.checkServicesNow();
     await s.checkServicesNow();
+    s.stopWatching();
     const logged = [
       ...vi.mocked(console.warn).mock.calls,
       ...vi.mocked(console.log).mock.calls,
     ].map((args) => args.join(' '));
-    expect(logged.filter((line) => line.includes('[health]'))).toEqual([]);
+    expect(logged.filter((line) => /\[(health|traefik|docker)\]/.test(line))).toEqual([]);
     // The lab does have "down" examples: they are shown, only not logged.
     expect(Object.values(exampleHealth).filter((state) => state !== 'up').length).toBeGreaterThan(
       0,
