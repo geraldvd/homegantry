@@ -5,6 +5,8 @@ category: Media
 defaultPort: 6246
 patterns:
   - ghcr.io/jorenn92/maintainerr
+  - ghcr.io/maintainerr/maintainerr
   - jorenn92/maintainerr
+  - maintainerr/maintainerr
 aliases:
   - maintainerr
