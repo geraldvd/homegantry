@@ -13,7 +13,9 @@ RUN npm run build
 # ── Runtime stage (one per target platform: linux/amd64, linux/arm64) ───────
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
 # apk upgrade: OS security fixes between base-image updates (Dependabot bumps the digest weekly).
-RUN apk upgrade --no-cache && apk add --no-cache tini
+# CI passes a new APK_REFRESH per run, so a cached layer never hides fixes published since the last build.
+ARG APK_REFRESH=local
+RUN echo "apk refresh: ${APK_REFRESH}" && apk upgrade --no-cache && apk add --no-cache tini
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Runtime dependencies only. npm, corepack and yarn are removed afterwards: the app never runs them, and
