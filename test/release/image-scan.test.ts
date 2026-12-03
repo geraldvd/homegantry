@@ -48,3 +48,25 @@ describe('.grype.yaml', () => {
     ).toBeNull();
   });
 });
+
+describe('image build', () => {
+  const dockerfile = fs.readFileSync(path.resolve('Dockerfile'), 'utf-8');
+  const ci = fs.readFileSync(path.resolve('.github/workflows/ci.yml'), 'utf-8');
+
+  it('re-runs apk upgrade on every CI build instead of reusing a cached layer', () => {
+    const runtime = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '));
+    const arg = runtime.indexOf('ARG APK_REFRESH');
+    const upgrade = runtime.search(/^RUN .*apk upgrade/m);
+    expect(arg).toBeGreaterThan(-1);
+    expect(upgrade).toBeGreaterThan(arg);
+  });
+
+  it('passes a per-run APK_REFRESH to every image build', () => {
+    const builds = ci.split('uses: docker/build-push-action@').slice(1);
+    expect(builds.length).toBeGreaterThan(0);
+    for (const build of builds) {
+      const step = build.split('\n      - ')[0];
+      expect(step).toContain('build-args: APK_REFRESH=${{ github.run_id }}');
+    }
+  });
+});
