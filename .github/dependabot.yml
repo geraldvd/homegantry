@@ -1,9 +1,10 @@
 # Dependency updates: weekly, grouped, with Conventional Commit titles (the PR-title check and
 # release-please read them). Why Dependabot and not Renovate: docs/DECISIONS.md.
 #
-# Minor and patch updates arrive as one PR per group. Major updates are grouped per ecosystem too
-# (one PR per ecosystem, at most 5 open PRs each): ten single major PRs at once were too many to
-# review, and they are upgraded deliberately in a milestone, e.g. ESLint 10 (#12).
+# Minor and patch updates arrive as one PR per group. Major npm versions are NOT proposed: a batch of
+# 21 majors (#107: React 19, Express 5, Tailwind 4, TypeScript 7, Vite 8, ...) can't be fixed or tested
+# in one PR. They are upgraded deliberately, step by step, in a dependency-upgrade milestone.
+# Security updates (Dependabot alerts) are not affected by this ignore rule.
 version: 2
 updates:
   # Runtime dependencies are released as fixes ("fix(deps): ..."): they change the image.
@@ -25,9 +26,9 @@ updates:
       development:
         dependency-type: development
         update-types: [minor, patch]
-      major:
-        patterns: ['*']
-        update-types: [major]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
 
   # Base images (pinned by digest in the Dockerfiles). A new digest brings OS and Node fixes into
   # the image, so these are released as fixes too.

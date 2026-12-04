@@ -14,6 +14,7 @@ interface Update {
     string,
     { 'dependency-type'?: string; patterns?: string[]; 'update-types'?: string[] }
   >;
+  ignore?: { 'dependency-name': string; 'update-types'?: string[] }[];
 }
 
 const read = (file: string) => fs.readFileSync(path.resolve(file), 'utf-8');
@@ -47,11 +48,15 @@ describe('Dependabot', () => {
     }
   });
 
-  it('groups npm major updates into one PR', () => {
-    expect(Object.values(byEcosystem('npm').groups ?? {})).toContainEqual({
-      patterns: ['*'],
-      'update-types': ['major'],
+  it('does not propose major npm upgrades (they are done step by step in a milestone)', () => {
+    const npm = byEcosystem('npm');
+    expect(npm.ignore).toContainEqual({
+      'dependency-name': '*',
+      'update-types': ['version-update:semver-major'],
     });
+    for (const group of Object.values(npm.groups ?? {})) {
+      expect(group['update-types'] ?? []).not.toContain('major');
+    }
   });
 
   it.each(['npm', 'docker', 'github-actions'])('keeps at most 5 open %s PRs', (name) => {
