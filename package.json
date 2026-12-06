@@ -42,7 +42,7 @@
     "@types/cors": "^2.8.17",
     "@types/dockerode": "^3.3.34",
     "@types/express": "^5.0.0",
-    "@types/node": "^22.13.4",
+    "@types/node": "^22.20.7",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@types/supertest": "^7.2.1",
