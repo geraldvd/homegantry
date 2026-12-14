@@ -3,7 +3,7 @@
 # ── Build stage ──────────────────────────────────────────────────────────────
 # Runs on the build machine's own platform, also for the arm64 image: dist/ is plain JavaScript,
 # so there is no need to emulate the slow client and server builds under QEMU.
-FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -11,7 +11,7 @@ COPY . .
 RUN npm run build
 
 # ── Runtime stage (one per target platform: linux/amd64, linux/arm64) ───────
-FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 # apk upgrade: OS security fixes between base-image updates (Dependabot bumps the digest weekly).
 # CI passes a new APK_REFRESH per run, so a cached layer never hides fixes published since the last build.
 ARG APK_REFRESH=local
