@@ -1,6 +1,6 @@
 {
   "name": "homegantry",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Auto-discovering Docker homelab dashboard",
   "type": "module",
   "scripts": {
