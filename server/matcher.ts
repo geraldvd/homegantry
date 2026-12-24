@@ -8,11 +8,19 @@ import type { TraefikRoute } from './traefik.js';
 
 // ---- helpers ----
 
-function stripPrefixSuffix(name: string): string {
-  // Remove common prefixes/suffixes like "docker-", "-app", "_1", "-1"
+/** Trailing words a container or Traefik name may carry, like "myapp-app" or "wordpress-1". */
+const NAME_SUFFIXES = 'app|service|container|srv|svc|web|server';
+/** Traefik router names also end in -secure, -https or -websecure; container names do not (#45). */
+const ROUTER_SUFFIXES = `${NAME_SUFFIXES}|secure|https|websecure`;
+
+function stripPrefixSuffix(name: string, router = false): string {
+  // The words are anchored at the end, so "web" cannot eat part of "websecure" or "secure" a
+  // longer word. Only the Traefik path asks for the router suffixes: a container called
+  // "proxmox-secure" keeps its name.
+  const suffix = new RegExp(`[-_](${router ? ROUTER_SUFFIXES : NAME_SUFFIXES})$`);
   return name
     .replace(/^(docker[-_]|compose[-_])/, '')
-    .replace(/([-_](app|service|container|srv|svc|web|server))$/, '')
+    .replace(suffix, '')
     .replace(/[-_]\d+$/, '');
 }
 
@@ -118,7 +126,7 @@ export function matchRoute(route: TraefikRoute): Service {
   const candidates = [route.routerName, route.serviceName];
   let matched: KnownService | undefined;
   for (const candidate of candidates) {
-    matched ??= findByRouteName(candidate) ?? findByRouteName(stripPrefixSuffix(candidate));
+    matched ??= findByRouteName(candidate) ?? findByRouteName(stripPrefixSuffix(candidate, true));
   }
 
   // By id only: the name fallback is for containers and could hit an unrelated one.

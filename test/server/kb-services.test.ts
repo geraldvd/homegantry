@@ -120,4 +120,49 @@ describe('file-provider services (#29)', () => {
     const { matchRoute } = await loadServer();
     expect(matchRoute(route('nas'))).toMatchObject({ name: 'nas', icon: '', category: 'Other' });
   });
+
+  it.each([
+    'proxmox-secure',
+    'proxmox-https',
+    'proxmox-websecure',
+    'proxmox_secure',
+    'proxmox_https',
+    'proxmox_websecure',
+  ])('strips the router suffix from %s (#45)', async (routerName) => {
+    const { matchRoute } = await loadServer();
+    expect(matchRoute(route(routerName))).toMatchObject({ name: 'Proxmox VE', icon: 'proxmox' });
+  });
+
+  it('does not strip the router suffixes from a container name (#45)', async () => {
+    const { matchContainer } = await loadServer();
+    const svc = matchContainer({
+      id: 'abc',
+      name: 'nginx-secure',
+      image: 'example/unknown:1',
+      state: 'running',
+      labels: {},
+      ports: [],
+    });
+    // Router suffixes are Traefik-only: a container keeps its name instead of matching Nginx.
+    expect(svc.name).toBe('nginx-secure');
+    expect(svc.icon).toBe('');
+  });
+
+  it('does not strip a look-alike suffix (#45)', async () => {
+    const { matchRoute } = await loadServer();
+    expect(matchRoute(route('proxmox-securex')).name).toBe('proxmox-securex');
+  });
+
+  it('does not over-strip a name that is only the suffix word (#45)', async () => {
+    const { matchContainer } = await loadServer();
+    const svc = matchContainer({
+      id: 'abc',
+      name: 'secure',
+      image: 'example/unknown:1',
+      state: 'running',
+      labels: {},
+      ports: [],
+    });
+    expect(svc.name).toBe('secure');
+  });
 });
