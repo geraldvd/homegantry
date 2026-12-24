@@ -120,7 +120,10 @@ source is skipped.
   `protocol` never get a port link. A URL label, an override or Traefik always does.
 
 A knowledge-base entry is looked up by compose service name, then container name, then image. Services without a
-container are looked up by Traefik router name, then service name.
+container are looked up by Traefik router name, then service name. Container names ignore a leading
+`docker-`/`compose-` and one trailing `-app`, `-service`, `-container`, `-srv`, `-svc`, `-web`, `-server` or numeric
+suffix (`_` works too). Traefik router and service names also ignore `-secure`, `-https` and `-websecure`, so a router
+named `proxmox-secure` matches the `proxmox` entry while `proxmox-securex` stays unknown.
 
 ## Helper containers
 
