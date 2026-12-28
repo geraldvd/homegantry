@@ -1,6 +1,7 @@
 /**
  * How a service is exposed, derived from its Traefik middlewares. Names are matched against
- * HOMEGANTRY_EXPOSURE_MAP first, then generic defaults; the middleware type is the fallback.
+ * HOMEGANTRY_EXPOSURE_MAP first, then generic defaults; the middleware type is the fallback. A
+ * default name does not count when Traefik reports a middleware that keeps nobody out.
  */
 import type { ExposureLevel } from './types.js';
 
@@ -14,6 +15,8 @@ export interface MiddlewareInfo {
   name: string;
   type: string;
   chain?: string[];
+  /** Of an address list: it lets everybody in, or its addresses are not known. */
+  addresses?: 'everybody' | 'unknown';
   /** Target scheme of a `redirectScheme` middleware. */
   redirectScheme?: string;
 }
@@ -151,6 +154,7 @@ export function resolveExposure(
   const flat = flattenMiddlewares(names, middlewares, routerProvider);
 
   let level: ExposureLevel = 'public';
+  const openLists: string[] = [];
   const reasons: string[] = [];
   const consider = (candidate: ExposureLevel, reason: string) => {
     if (EXPOSURE_STRICTNESS[candidate] > EXPOSURE_STRICTNESS[level]) {
@@ -164,14 +168,31 @@ export function resolveExposure(
     const label = baseName(name);
     const type = info?.type.toLowerCase();
     const custom = ruleLevel(customRules, name);
+    if (!custom) {
+      // What keeps nobody out does not count, whatever it is called. Of a chain, the members do.
+      if (type && (NEUTRAL_TYPES.has(type) || (type === 'chain' && info?.chain?.length))) continue;
+      if (info?.addresses === 'everybody') {
+        openLists.push(label);
+        continue;
+      }
+      if (info?.addresses === 'unknown') {
+        consider('unknown', `${label} (${type}, addresses not known)`);
+        continue;
+      }
+    }
     const byName = custom ?? ruleLevel(DEFAULT_EXPOSURE_RULES, name);
     if (byName) consider(byName, type ? `${label} (${type})` : label);
     else if (type === 'chain') continue;
     else if (type && TYPE_LEVELS[type]) consider(TYPE_LEVELS[type]!, `${label} (${type})`);
-    else if (!type || !NEUTRAL_TYPES.has(type)) consider('unknown', label);
+    else consider('unknown', label);
   }
 
-  if (level === 'public') return { level, source: 'No access middleware on the router' };
+  if (level === 'public') {
+    const source = openLists[0]
+      ? `Address list ${openLists[0]} lets every address in`
+      : 'No access middleware on the router';
+    return { level, source };
+  }
   const shown = reasons.slice(0, MAX_SOURCE_NAMES).join(', ');
   const prefix = level === 'unknown' ? 'Unrecognised middleware' : 'Middleware';
   return { level, source: `${prefix}: ${shown}` };
