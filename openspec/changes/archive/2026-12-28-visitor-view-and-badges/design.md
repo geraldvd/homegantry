@@ -12,7 +12,7 @@ A connection remembers which list it sent. It gets a new one when an edit of a s
 **Helpers from a hidden stack.** The helper keeps the name of its stack inside the server. What a visitor gets of a card is made in one place (`server/visibility.ts`), for the list, the live updates and the question whether a card changed. When a stack is hidden or shown, cards that carry its helpers are sent again.
 Editors see the same card, because the live updates are the same for everybody.
 
-**Helpers of a hidden app.** The folding stays as it is. After it, each container is followed along the links "belongs to", as they are when nobody hides anything. When one of those links is hidden by an edit or a label, the container goes with it.
+**Helpers of a hidden app.** The rules for folding stay as they are. Before folding, each container is followed along the links "belongs to", as they are when nobody hides anything. When one of those links is hidden by an edit or a label, the container goes with it. The rest is folded without it.
 The links are looked at twice: without the containers that a label leaves out (what the editor saw when hiding), and with them. All containers of a Compose service (copies, and the old and the new one while recreating) count as one app. It is hidden when all of them are. A container of `docker compose run` does not count, unless there is nothing else.
 A visible app comes before one in another project that a label leaves out.
 Only containers left out by a label that works count here, not those left out by `HOMEGANTRY_COMPOSE_ONLY` or as HomeGantry itself. Infrastructure that is hidden by default is not a hidden app.
