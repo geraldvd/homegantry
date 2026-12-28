@@ -11,6 +11,7 @@ Every container started via `docker compose` belongs to a project. HomeGantry re
 Open the Settings drawer (gear icon in the header) to manage stacks:
 
 - **Toggle visibility** — Show or hide all services in a stack with a single switch
+  — visitors then no longer see the name of the stack either, nor its containers as helpers on other cards
 - **Custom name** — Set a display name for each stack
 - **Custom icon** — Choose an icon for the stack
 

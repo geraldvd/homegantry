@@ -66,6 +66,8 @@ export interface HelperSummary {
   /** Its own Traefik route: it can be less protected than its app. */
   exposure?: ExposureLevel;
   exposureSource?: string;
+  /** Internal: its Compose project. Visitors do not get a helper of a hidden stack. */
+  stack?: string;
 }
 
 export interface ServiceHealth {

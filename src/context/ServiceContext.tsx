@@ -78,20 +78,27 @@ export function ServiceProvider({ children }: { children: React.ReactNode }) {
   });
   const [connected, setConnected] = useState(false);
   const retryDelay = useRef(1000);
+  const lost = useRef(false);
 
-  // Fetch stacks and the stored settings (grouping, layout, ...) on mount; SSE sends changes.
-  useEffect(() => {
+  const loadStacks = useCallback(() => {
     getStacks()
+      // Once more without the token when the server no longer accepts it.
+      .catch(() => getStacks())
       .then((data) => dispatch({ type: 'SET_STACKS', payload: data }))
       .catch(() => {
         /* ignore */
       });
+  }, []);
+
+  // Fetch stacks and the stored settings (grouping, layout, ...) on mount; SSE sends changes.
+  useEffect(() => {
+    loadStacks();
     getSettings()
       .then((data) => dispatch({ type: 'SET_SETTINGS', payload: { ...defaultSettings, ...data } }))
       .catch(() => {
         /* keep the defaults */
       });
-  }, []);
+  }, [loadStacks]);
 
   const connect = useCallback(() => {
     const es = new EventSource('/api/events');
@@ -99,11 +106,15 @@ export function ServiceProvider({ children }: { children: React.ReactNode }) {
     es.onopen = () => {
       setConnected(true);
       retryDelay.current = 1000;
+      // Changes to stacks were missed in the meantime.
+      if (lost.current) loadStacks();
+      lost.current = false;
     };
 
     es.onerror = () => {
       es.close();
       setConnected(false);
+      lost.current = true;
       const delay = retryDelay.current;
       retryDelay.current = Math.min(delay * 2, 30000);
       setTimeout(connect, delay);
@@ -137,7 +148,7 @@ export function ServiceProvider({ children }: { children: React.ReactNode }) {
     };
 
     return es;
-  }, []);
+  }, [loadStacks]);
 
   useEffect(() => {
     const es = connect();

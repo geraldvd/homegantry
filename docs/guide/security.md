@@ -112,7 +112,9 @@ are dropped as soon as containers are read, so they never enter HomeGantry's sta
 
 Service URLs and icons are re-checked on the way out, including values from labels and data stored by older versions:
 only `http(s)` is served, `user:pass@` is removed, and the UI renders anything else as a card without a link. Hidden
-services and services in hidden stacks are left out of every `/api/events` message.
+services and services in hidden stacks are left out of every `/api/events` message, also as a helper on another card.
+
+`GET /api/stacks` gives a visitor only the stacks of which they see a card, and an editor all of them.
 
 Hidden services are also left out of `GET /api/services`. Listing them with `GET /api/services?includeHidden=true`
 needs the same rights as editing (admin token or trusted auth header). Without them the request gets the same answer a

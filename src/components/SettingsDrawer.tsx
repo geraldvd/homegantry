@@ -1,6 +1,6 @@
 import { useState, useEffect, useId, useRef } from 'react';
 import { useSettings, useStacks } from '../context/ServiceContext';
-import { updateSettings, updateStack } from '../api/client';
+import { getStacks, updateSettings, updateStack } from '../api/client';
 import type { DashboardSettings, StackConfig } from '../types';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import HiddenServicesSection from './HiddenServicesSection';
@@ -31,7 +31,9 @@ export default function SettingsDrawer({ open, onClose }: Props) {
 
 function DrawerPanel({ onClose }: { onClose: () => void }) {
   const { settings, dispatch } = useSettings();
-  const { stacks } = useStacks();
+  const { stacks: shownStacks } = useStacks();
+  // All stacks: the live updates carry only those a visitor sees.
+  const [stacks, setStacks] = useState(shownStacks);
   const [local, setLocal] = useState<DashboardSettings>(settings);
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -40,6 +42,18 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     setLocal(settings);
   }, [settings]);
+
+  useEffect(() => {
+    let active = true;
+    getStacks()
+      .then((all) => active && setStacks(all))
+      .catch(() => {
+        /* keep what is shown */
+      });
+    return () => {
+      active = false;
+    };
+  }, [shownStacks]);
 
   const save = async (patch: Partial<DashboardSettings>) => {
     const next = { ...local, ...patch };
@@ -56,6 +70,7 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
   const handleStackUpdate = async (name: string, patch: Partial<StackConfig>) => {
     try {
       await updateStack(name, patch);
+      setStacks(await getStacks());
     } catch {
       // ignore
     }

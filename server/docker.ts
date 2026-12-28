@@ -25,6 +25,7 @@ import {
   traefikAvailable,
 } from './traefik.js';
 import type { KbCoverage, Service } from './types.js';
+import { visitorCard } from './visibility.js';
 import { parseYesNo } from './yes-no.js';
 
 /** The subset of the Dockerode API that HomeGantry uses (read-only). */
@@ -218,7 +219,8 @@ function rebuild(): void {
   }
   for (const [id, svc] of next) {
     const old = prev.get(id);
-    if (!old || JSON.stringify(old) !== JSON.stringify(svc)) {
+    // As a visitor sees it: a change in a hidden stack gives no sign.
+    if (!old || JSON.stringify(visitorCard(old)) !== JSON.stringify(visitorCard(svc))) {
       dockerEvents.emit('service_updated', svc);
     }
   }

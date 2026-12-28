@@ -153,6 +153,7 @@ function summary(item: FoldItem): HelperSummary {
     icon: service.icon,
     containerName: input.name,
     status: helperStatus(input),
+    ...(service.stack ? { stack: service.stack } : {}),
     ...(service.url !== '#' ? { url: service.url } : {}),
     ...(service.exposure
       ? { exposure: service.exposure, exposureSource: service.exposureSource }
