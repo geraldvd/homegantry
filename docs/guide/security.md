@@ -99,8 +99,8 @@ from every other IP, so a client cannot simply send it itself. Make sure:
 
 ### Fully read-only
 
-`HOMEGANTRY_READONLY=true` disables editing completely, even with a valid token or header. Useful for a public
-"status wall" instance.
+`HOMEGANTRY_READONLY=true` (or `yes`, `on`, `1`) disables editing completely, even with a valid token or header. Useful
+for a public "status wall" instance. HomeGantry does not start with a value it does not know.
 
 ## No secrets in the API
 
@@ -121,8 +121,10 @@ write would: `401` when editing is enabled but the request is not authorised, `4
 the dashboard shows and nothing more.
 
 [Helpers](/guide/using-the-dashboard#helpers) are part of their app's card, so a read-only visitor sees each helper's
-name, container name and status on that card. This includes infrastructure (databases, caches) that the dashboard
+name, container name, status, link and exposure on that card. This includes infrastructure (databases, caches) that the dashboard
 hides when it is not part of an app.
+
+Notices about damaged saved files (`GET /api/notices`) follow the same rule.
 
 The knowledge-base coverage report (`GET /api/kb/coverage`) follows the same rule. It returns counts and image
 repositories only: no tags, labels, environment or other container details.

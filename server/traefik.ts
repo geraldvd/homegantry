@@ -446,10 +446,6 @@ export function standaloneRoutes(): readonly TraefikRoute[] {
   return routes.standalone;
 }
 
-export function standaloneRoute(id: string): TraefikRoute | undefined {
-  return routes.standalone.find((route) => route.id === id);
-}
-
 /** Traefik's default name for a container: `<service>-<project>`, or the container name. */
 function defaultNames(ref: ContainerRef): string[] {
   const normalise = (value: string) => value.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();

@@ -93,7 +93,8 @@ With the Traefik API enabled, each routed service gets a badge. Its tooltip name
 | **Private** | Only reachable from allowed networks, e.g. LAN or VPN (IP allow-list)      |
 | **Unknown** | A middleware HomeGantry cannot classify, and nothing that restricts access |
 
-Services without a Traefik router have no badge.
+Services without a Traefik router have no badge. A [helper](/guide/using-the-dashboard#helpers) with a router has its own
+badge in the list of helpers, and its app's card warns when the helper is less protected than the app.
 
 ::: warning A badge is a hint, not a security audit
 It reflects the Traefik configuration, not what is reachable from the internet. A published container port bypasses

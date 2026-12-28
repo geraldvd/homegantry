@@ -1,11 +1,12 @@
 import { Router, type Request, type Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
+import { canSaveOverride, overrideNotices, saveOverride } from './overrides.js';
 import {
-  overridesStore,
   manualServicesStore,
   settingsStore,
   stacksStore,
   getStackConfig,
+  storageNotices,
 } from './storage.js';
 import {
   getServices,
@@ -160,26 +161,29 @@ router.put(
   (req: Request, res: Response) => {
     const id = req.params.id as string;
     const body = req.body as ServiceOverridePatch;
-    const overrides = overridesStore.get();
-    const next: Record<string, unknown> = { ...overrides[id] };
-    // #31: `null` removes the field, so the service is back to its auto-detected value.
-    for (const [field, value] of Object.entries(body)) {
-      if (value === null) delete next[field];
-      else if (value !== undefined) next[field] = value;
+    if (!canSaveOverride(id)) {
+      res.status(404).json({ error: 'this container is gone; reload the page' });
+      return;
     }
-    // Checks are on by default: `healthcheck: true` only needs storing to beat a
-    // `homegantry.healthcheck=false` label. Otherwise turning checks back on removes the field.
-    if (next.healthcheck === true && !labelDisablesHealthcheck(getServiceLabels(id))) {
-      delete next.healthcheck;
-    }
-    if (Object.keys(next).length > 0) overrides[id] = next as ServiceOverride;
-    else delete overrides[id];
-    overridesStore.set(overrides);
+    saveOverride(id, (current) => {
+      const next: Record<string, unknown> = { ...current };
+      // #31: `null` removes the field, so the service is back to its auto-detected value.
+      for (const [field, value] of Object.entries(body)) {
+        if (value === null) delete next[field];
+        else if (value !== undefined) next[field] = value;
+      }
+      // Checks are on by default: `healthcheck: true` only needs storing to beat a
+      // `homegantry.healthcheck=false` label. Otherwise turning checks back on removes the field.
+      if (next.healthcheck === true && !labelDisablesHealthcheck(getServiceLabels(id))) {
+        delete next.healthcheck;
+      }
+      return next as ServiceOverride;
+    });
     // #32: switching checks off removes the result now, not on the next round.
     if (body.healthcheck === false) forgetHealth(id);
 
     // Re-match with the new override; every card that changed is announced over SSE (an
-    // override can also move a helper to another card).
+    // override can also move a helper to another card, or be for a container that was replaced).
     rematchService(id);
 
     res.json({ ok: true });
@@ -191,9 +195,11 @@ router.delete(
   validate({ params: idParams }),
   (req: Request, res: Response) => {
     const id = req.params.id as string;
-    const overrides = overridesStore.get();
-    delete overrides[id];
-    overridesStore.set(overrides);
+    if (!canSaveOverride(id)) {
+      res.status(404).json({ error: 'this container is gone; reload the page' });
+      return;
+    }
+    saveOverride(id, () => undefined);
 
     // Re-match without the override; changed cards are announced over SSE.
     rematchService(id);
@@ -390,6 +396,11 @@ router.get('/api/ui-config', (_req: Request, res: Response) => {
 // Only reached with edit rights (guardCoverage in security.ts).
 router.get('/api/kb/coverage', (_req: Request, res: Response) => {
   res.json(getKbCoverage());
+});
+
+// Only reached with edit rights (guardNotices in security.ts).
+router.get('/api/notices', (_req: Request, res: Response) => {
+  res.json([...storageNotices(), ...overrideNotices()]);
 });
 
 // ---- Health ----

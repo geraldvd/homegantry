@@ -3,6 +3,7 @@ import { useSettings, useStacks } from '../context/ServiceContext';
 import { updateSettings, updateStack } from '../api/client';
 import type { DashboardSettings, StackConfig } from '../types';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import HiddenServicesSection from './HiddenServicesSection';
 import KbCoverageSection from './KbCoverageSection';
 import ServiceIcon from './ServiceIcon';
 
@@ -162,6 +163,8 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
               value={local.groupBy}
               onChange={(groupBy) => void save({ groupBy })}
             />
+
+            <HiddenServicesSection />
 
             <KbCoverageSection open />
 

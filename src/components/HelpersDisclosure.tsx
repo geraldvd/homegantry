@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { HelperSummary, Service } from '../types';
+import { ExposureBadge } from './ServiceBadges';
 import ServiceIcon from './ServiceIcon';
 import { safeHref } from '../lib/url';
 
@@ -134,6 +135,7 @@ function HelperRow({ helper, byContainer }: { helper: HelperSummary; byContainer
           </>
         )}
       </span>
+      {helper.exposure && <ExposureBadge level={helper.exposure} source={helper.exposureSource} />}
       <span className="inline-flex items-center gap-1 shrink-0 text-gray-300">
         <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
         {status.label}

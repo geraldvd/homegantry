@@ -1,6 +1,7 @@
 import type {
   AuthStatus,
   KbCoverage,
+  Notice,
   UiConfig,
   Service,
   ServiceOverride,
@@ -129,6 +130,10 @@ export function getUiConfig(): Promise<UiConfig> {
 
 export function getKbCoverage(): Promise<KbCoverage> {
   return request<KbCoverage>('/kb/coverage');
+}
+
+export function getNotices(): Promise<Notice[]> {
+  return request<Notice[]>('/notices');
 }
 
 export function getSettings(): Promise<DashboardSettings> {

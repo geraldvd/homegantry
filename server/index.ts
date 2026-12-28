@@ -1,3 +1,4 @@
+import './check-config.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';

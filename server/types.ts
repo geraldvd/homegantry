@@ -63,6 +63,9 @@ export interface HelperSummary {
   status: 'running' | 'stopped' | 'restarting' | 'unhealthy' | 'completed';
   /** Its own link, if it has one (e.g. the Nextcloud AIO interface). */
   url?: string;
+  /** Its own Traefik route: it can be less protected than its app. */
+  exposure?: ExposureLevel;
+  exposureSource?: string;
 }
 
 export interface ServiceHealth {
@@ -87,6 +90,10 @@ export interface ServiceOverride {
   healthcheck?: boolean;
   /** M7: `none` keeps a separate card; a container or Compose service name attaches to it. */
   partOf?: string;
+  /** Internal: the last id of a container outside Compose, to find it again after a rename. */
+  containerId?: string;
+  /** Internal: a hidden entry of a container that is gone; the owner has been told. */
+  reported?: boolean;
 }
 
 /** `PUT /api/services/:id/override`: `null` resets a field to the auto-detected value. */

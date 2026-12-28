@@ -51,6 +51,10 @@ cards of their own: they are **helpers** of the app's card. The card shows **+N 
 with its status (**Running**, **Stopped**, **Restarting**, **Unhealthy**, or **Finished** for a one-shot job that
 exited without an error). A helper with its own interface, like the Nextcloud AIO master container, links to it.
 
+A helper with its own Traefik route has its own [exposure badge](/guide/traefik#exposure-badges) in that list. When a
+helper is less protected than its app, for example a public admin page of an app behind a login, the card itself says so
+next to its own badge: **Helper: Public**. The tooltip names the helper.
+
 If a helper is stopped, restarting or unhealthy, the **+N helpers** button turns amber with a warning sign. The app's
 own status does not change: a running Nextcloud with a stopped Redis is still **Up**, with the warning next to it.
 Helpers are not health-checked.
@@ -84,6 +88,26 @@ the [knowledge base](/guide/knowledge-base#add-a-service-to-the-knowledge-base) 
 With editing unlocked, the pencil on a card (or <kbd>e</kbd>) opens the edit dialog. Only the fields you change are
 stored as an override; the rest keep following what HomeGantry detects, so a later label or Knowledge Base change still
 shows up. Clear a field to go back to its auto-detected value. **Revert to auto-detected** removes the whole override.
+
+Edits belong to the service, not to one container: they are kept when the container is recreated, for example by an
+image update. A Compose container is known by its project and service name, any other container by its name. With
+another project or service name it is a new service, and it is visible until you hide it again.
+
+## Hidden services
+
+**Hidden services** in the settings (editing must be unlocked) lists every service that is hidden, by you or by default
+like a database without an app. **Show** brings its card back. Visitors never get this list. Not in it are:
+
+- stopped containers, unless stopped containers are shown;
+- services of a stack that is hidden: show the stack first;
+- containers left out with a [label](/guide/docker-labels#hiding-containers).
+
+Of a scaled Compose service each container has its own card. When one is hidden, containers of that service with a
+higher number are hidden too, until you show them. So a hidden service stays hidden when you scale it up, and hiding
+the first of several hides the others as well.
+
+Two containers with the same Compose project, service and number, such as a copy made by hand, share one edit: showing one
+shows both.
 
 ## Grouping
 

@@ -7,6 +7,9 @@ CHANGELOG.md
 docs/.vitepress/dist/
 docs/.vitepress/cache/
 docs/public/
+# Written by OpenSpec (tools/openspec), not by hand.
+.agents/
+.claude/
 data/
 server/knowledge-base.generated.json
 knowledge-base/_meta/

@@ -50,6 +50,7 @@ process.env.HOMEGANTRY_TRAEFIK_API_URL ??= traefik.url;
 process.env.HOMEGANTRY_HEALTHCHECK_TIMEOUT ??= '1';
 
 // Import after the environment is set: config and storage read it at import time.
+await import('../server/check-config.js');
 const { config } = await import('../server/config.js');
 const { createApp } = await import('../server/app.js');
 const { setDockerClient, startWatching } = await import('../server/docker.js');

@@ -14,17 +14,18 @@ import {
   namedByLabel,
   type MatchInput,
 } from './matcher.js';
+import { resolveOverride, syncOverrides } from './overrides.js';
 import { stripSecretLabels } from './sanitize.js';
-import { resolveOverride, settingsStore } from './storage.js';
+import { settingsStore } from './storage.js';
 import {
   isTraefikEnabled,
   refreshTraefik,
   routeForContainer,
-  standaloneRoute,
   standaloneRoutes,
   traefikAvailable,
 } from './traefik.js';
 import type { KbCoverage, Service } from './types.js';
+import { parseYesNo } from './yes-no.js';
 
 /** The subset of the Dockerode API that HomeGantry uses (read-only). */
 export type DockerClient = Pick<Dockerode, 'listContainers' | 'getEvents'>;
@@ -58,9 +59,14 @@ const matchInputCache = new Map<string, MatchInput>();
 
 // ---- helpers ----
 
+function containerName(info: Dockerode.ContainerInfo): string {
+  // A legacy link adds an alias like `/web/db` next to the own name `/db`.
+  const names = (info.Names ?? []).map((name) => name.replace(/^\//, ''));
+  return names.find((name) => !name.includes('/')) ?? names[0] ?? '';
+}
+
 function containerToMatchInput(info: Dockerode.ContainerInfo): MatchInput {
-  const names = info.Names ?? [];
-  const name = (names[0] ?? '').replace(/^\//, '');
+  const name = containerName(info);
   // Secret-looking labels never enter HomeGantry's state (they are not needed for matching).
   const labels = stripSecretLabels(info.Labels ?? {});
   const ports = (info.Ports ?? [])
@@ -101,6 +107,11 @@ function dockerStatus(status: string): Pick<MatchInput, 'dockerHealth' | 'exitCo
   };
 }
 
+/** A label that hides its container counts unless it says no: when in doubt, stay hidden. */
+function hidesContainer(value: string | undefined): boolean {
+  return value !== undefined && parseYesNo(value) !== false;
+}
+
 // ---- scanning ----
 
 /**
@@ -125,14 +136,23 @@ export async function fullScan(): Promise<void> {
     // All containers, also stopped ones: a stopped helper still shows on its app card (M7).
     // Stopped containers that are not folded are left out below unless they are shown.
     const containers = await docker.listContainers({ all: true });
+    // Before any filter: also a container that is left out keeps its edits.
+    syncOverrides(
+      containers.map((c) => ({
+        id: c.Id,
+        name: containerName(c),
+        labels: c.Labels ?? {},
+      })),
+    );
     const inputs: MatchInput[] = [];
 
     for (const info of containers) {
       const input = containerToMatchInput(info);
+      const labels = info.Labels ?? {};
+      if (hidesContainer(labels['homegantry.hidden'])) continue;
       // Optionally exclude self (the homegantry container)
       if (config.excludeSelf) {
-        const labels = info.Labels ?? {};
-        if (labels['homegantry.exclude'] === 'true') continue;
+        if (hidesContainer(labels['homegantry.exclude'])) continue;
         // Also check if image contains homegantry
         if (info.Image?.includes('homegantry')) continue;
       }
@@ -268,7 +288,7 @@ export function isConnected(): boolean {
  * folded helper the card it is shown on; `undefined` for an unknown id.
  */
 export function rematchService(id: string): Service | undefined {
-  if (!matchInputCache.has(id) && !standaloneRoute(id)) return undefined;
+  // Also for an unknown id: the edit can be for the container that replaced it.
   rebuild();
   return services.get(id) ?? services.get(folded.get(id) ?? '');
 }

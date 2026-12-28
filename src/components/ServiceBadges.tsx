@@ -1,31 +1,10 @@
 import type { ExposureLevel, Service } from '../types';
+import { EXPOSURE, openerHelpers } from '../lib/exposure';
 import { serviceStatus, type StatusTone } from '../lib/status';
+import WarningIcon from './WarningIcon';
 
 const BADGE =
   'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium leading-none whitespace-nowrap';
-
-const EXPOSURE: Record<ExposureLevel, { label: string; className: string; meaning: string }> = {
-  public: {
-    label: 'Public',
-    className: 'bg-amber-500/15 text-amber-300',
-    meaning: 'reachable without a login',
-  },
-  sso: {
-    label: 'SSO',
-    className: 'bg-sky-500/15 text-sky-300',
-    meaning: 'behind a login',
-  },
-  private: {
-    label: 'Private',
-    className: 'bg-emerald-500/15 text-emerald-300',
-    meaning: 'only reachable from allowed networks (e.g. LAN or VPN)',
-  },
-  unknown: {
-    label: 'Unknown',
-    className: 'bg-gray-500/20 text-gray-300',
-    meaning: 'could not be determined',
-  },
-};
 
 const TONE: Record<StatusTone, { badge: string; dot: string }> = {
   up: { badge: 'bg-emerald-500/15 text-emerald-300', dot: 'bg-emerald-400' },
@@ -35,7 +14,20 @@ const TONE: Record<StatusTone, { badge: string; dot: string }> = {
   neutral: { badge: 'bg-gray-500/20 text-gray-300', dot: 'bg-gray-400' },
 };
 
-/** The card's one status (#33) and the exposure badge. */
+/** How a service or helper is exposed; the tooltip says what that is based on. */
+export function ExposureBadge({ level, source }: { level: ExposureLevel; source?: string }) {
+  const exposure = EXPOSURE[level];
+  return (
+    <span
+      className={`${BADGE} ${exposure.className}`}
+      title={`Exposure: ${exposure.meaning}. ${source ?? ''}`.trim()}
+    >
+      {exposure.label}
+    </span>
+  );
+}
+
+/** The card's one status (#33), the exposure badge and a warning about a more open helper. */
 export default function ServiceBadges({
   service,
   showStatus,
@@ -43,9 +35,9 @@ export default function ServiceBadges({
   service: Service;
   showStatus: boolean;
 }) {
-  const exposure = service.exposure ? EXPOSURE[service.exposure] : undefined;
   const status = showStatus ? serviceStatus(service) : undefined;
-  if (!exposure && !status) return null;
+  const open = openerHelpers(service);
+  if (!service.exposure && !status && open.length === 0) return null;
 
   return (
     <span className="inline-flex flex-wrap items-center gap-1 min-w-0">
@@ -58,12 +50,18 @@ export default function ServiceBadges({
           {status.label}
         </span>
       )}
-      {exposure && (
+      {service.exposure && (
+        <ExposureBadge level={service.exposure} source={service.exposureSource} />
+      )}
+      {open[0] && (
         <span
-          className={`${BADGE} ${exposure.className}`}
-          title={`Exposure: ${exposure.meaning}. ${service.exposureSource ?? ''}`.trim()}
+          className={`${BADGE} bg-amber-500/15 text-amber-300`}
+          title={`Less protected than this app: ${open
+            .map((h) => `${h.name} (${EXPOSURE[h.exposure].label})`)
+            .join(', ')}`}
         >
-          {exposure.label}
+          <WarningIcon className="w-3 h-3" />
+          Helper: {EXPOSURE[open[0].exposure].label}
         </span>
       )}
     </span>

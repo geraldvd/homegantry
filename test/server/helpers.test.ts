@@ -405,7 +405,7 @@ describe('overrides: homegantry.partof label, edit dialog, setting', () => {
 
     // Stored in the data directory.
     const stored = JSON.parse(fs.readFileSync(path.join(s.dataDir, 'overrides.json'), 'utf-8'));
-    expect(stored['id-tracker-db-dump']).toEqual({ partOf: 'jellyfin' });
+    expect(stored['compose:tracker/db-dump']).toEqual({ partOf: 'jellyfin' });
 
     // `null` goes back to automatic.
     await request(s.app)

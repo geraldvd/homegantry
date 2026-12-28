@@ -57,6 +57,9 @@ export interface HelperSummary {
   status: 'running' | 'stopped' | 'restarting' | 'unhealthy' | 'completed';
   /** Its own link (e.g. the Nextcloud AIO interface). */
   url?: string;
+  /** Its own Traefik route. */
+  exposure?: ExposureLevel;
+  exposureSource?: string;
 }
 
 /** Override fields; `null` resets one to the auto-detected value. */
@@ -127,6 +130,15 @@ export interface KbCoverage {
   total: number;
   recognised: number;
   unrecognised: string[];
+}
+
+/** `GET /api/notices` (edit rights): a saved file that needs the owner's attention. */
+export interface Notice {
+  kind: 'damaged' | 'unmatched-hidden';
+  file: string;
+  /** Name of the copy in the data directory. */
+  copy?: string;
+  hiddenMayShow: boolean;
 }
 
 /** `GET /api/auth`: what the current browser session may do. */

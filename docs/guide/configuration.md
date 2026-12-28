@@ -2,6 +2,11 @@
 
 All configuration is done through environment variables. None are required — sensible defaults are provided for everything.
 
+Yes/no options accept `true`, `yes`, `on` or `1`, and `false`, `no`, `off` or `0`, in capitals or not. With any other value
+HomeGantry does not start, and the log names the option: a typo in `HOMEGANTRY_READONLY` should not quietly leave editing
+on. An empty value counts as no. In the list form of a compose file, quotes become part of the value: write `- HOMEGANTRY_READONLY=true`, not
+`- HOMEGANTRY_READONLY="true"`.
+
 ## Reference
 
 | Variable                     | Default                | Description                                                                                                                    |
@@ -99,6 +104,11 @@ off) and `partOf` (`"none"` keeps a container as its own card, a container or Co
 `{"url": null}` returns to the URL from labels or Traefik. `healthcheck: true` is only stored when it is needed to
 beat a `homegantry.healthcheck=false` label; otherwise it removes the field, as checks are on by default. Manual
 services accept `healthcheck` in `PUT /api/services/manual/<id>`.
+
+`<id>` is the container id from `GET /api/services`. In `overrides.json` the edit is stored under the service, so it
+survives a new container: `compose:<project>/<service>`, with `/2` and so on for the other containers of a scaled service,
+or `container:<name>` outside Compose. An entry you write by hand under a plain container name works too; what you set in
+the dashboard beats it, but hidden stays hidden. Stop HomeGantry before you change a file by hand.
 
 The edit dialog only sends the fields you changed, so saving it never pins the other auto-detected values. Clearing the
 name, URL, icon, category or description sends `null` for that field: the service is back to its auto-detected value.

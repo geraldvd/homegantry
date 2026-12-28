@@ -343,3 +343,16 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
   already triaged above; the vite advisories (path traversal, `server.fs` bypasses, launch-editor on Windows) only
   concern the vite dev server inside `npm run docs:dev`. No new dependency is affected; revisit with vitepress 2. — Same
   reason as before: CI and the image never run a vite dev server.
+- 2026-12-28 — Edits are stored under the Compose project and service, or the container name, instead of the container
+  id; entries under an id move by themselves after `overrides.json` was copied. Each container of a scaled service keeps
+  its own entry, and one without a choice of its own is hidden when a lower number is. — An id changes at every image
+  update, so edits were lost. One entry per service was rejected: it would lose names and hiding per container.
+  Trade-off: 0.5 and older cannot read the new keys; going back needs the copy (see the upgrade guide).
+- 2026-12-28 — A yes/no option with an unknown value stops HomeGantry at start; `yes` and `on` count as yes. Labels
+  cannot stop it, so `homegantry.hidden` and `homegantry.exclude` count unless they say no. — A typo should never quietly
+  turn a protection off.
+- 2026-12-28 — Saved files are checked at start by type, not with the validation of new changes. A damaged file is copied
+  to `<file>.damaged` before anything is written, and removing that copy is how the owner ends the message. — Links and
+  texts from old versions must stay readable; no extra state or endpoint is needed to dismiss a notice.
+- 2026-12-28 — A card warns when a helper is less protected than its app, next to the app's own badge. — One badge for
+  both would hide which of the two is open.

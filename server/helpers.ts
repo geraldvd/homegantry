@@ -154,6 +154,9 @@ function summary(item: FoldItem): HelperSummary {
     containerName: input.name,
     status: helperStatus(input),
     ...(service.url !== '#' ? { url: service.url } : {}),
+    ...(service.exposure
+      ? { exposure: service.exposure, exposureSource: service.exposureSource }
+      : {}),
   };
 }
 

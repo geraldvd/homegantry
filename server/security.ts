@@ -221,6 +221,11 @@ export function createSecurity(options: SecurityOptions = {}) {
     requireEditRights(req, res, next, 'read-only mode: the coverage report is not available');
   };
 
+  /** Mounted on `GET /api/notices`: problems with saved files are for editors only. */
+  const guardNotices: RequestHandler = (req, res, next) => {
+    requireEditRights(req, res, next, 'read-only mode: notices are not available');
+  };
+
   /** `GET /api/auth`: what the current request may do (the UI uses it to unlock editing). */
   const authStatus: RequestHandler = (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -234,7 +239,7 @@ export function createSecurity(options: SecurityOptions = {}) {
     });
   };
 
-  return { guardMutations, guardHiddenServices, guardCoverage, authStatus };
+  return { guardMutations, guardHiddenServices, guardCoverage, guardNotices, authStatus };
 }
 
 // ---- errors ----

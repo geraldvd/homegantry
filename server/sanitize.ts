@@ -113,7 +113,7 @@ const HELPER_STATUS = new Set<HelperSummary['status']>([
   'completed',
 ]);
 
-/** A helper folded into an app card (M7): name, icon, container name, status and its link. */
+/** A helper folded into an app card (M7): name, icon, container name, status, link and exposure. */
 function publicHelper(h: HelperSummary): HelperSummary {
   return compact({
     id: h.id,
@@ -122,6 +122,8 @@ function publicHelper(h: HelperSummary): HelperSummary {
     containerName: h.containerName,
     status: HELPER_STATUS.has(h.status) ? h.status : 'stopped',
     url: h.url === undefined ? undefined : safeHttpUrl(h.url),
+    exposure: h.exposure,
+    exposureSource: h.exposureSource,
   });
 }
 

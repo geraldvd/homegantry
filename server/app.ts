@@ -35,6 +35,7 @@ export function createApp(clientDir: string, options: SecurityOptions = {}): Exp
   app.get('/api/auth', security.authStatus);
   app.get('/api/services', security.guardHiddenServices);
   app.get('/api/kb/coverage', security.guardCoverage);
+  app.get('/api/notices', security.guardNotices);
   app.use(router);
 
   // Serve static files in production

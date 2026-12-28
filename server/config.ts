@@ -1,3 +1,5 @@
+import { parseYesNo } from './yes-no.js';
+
 function envString(key: string, fallback: string): string {
   return process.env[key] ?? fallback;
 }
@@ -9,10 +11,16 @@ function envNumber(key: string, fallback: number): number {
   return Number.isNaN(n) ? fallback : n;
 }
 
+/** Yes/no options with a value that is neither; `check-config.ts` does not start with them. */
+export const configErrors: string[] = [];
+
 function envBool(key: string, fallback: boolean): boolean {
   const v = process.env[key];
   if (v === undefined) return fallback;
-  return v === '1' || v.toLowerCase() === 'true';
+  if (v.trim() === '') return false;
+  const parsed = parseYesNo(v);
+  if (parsed === undefined) configErrors.push(key);
+  return parsed ?? fallback;
 }
 
 /**
@@ -44,7 +52,7 @@ export const config = {
   authHeader: envString('HOMEGANTRY_AUTH_HEADER', '').trim(),
   trustedProxies: envString('HOMEGANTRY_TRUSTED_PROXIES', ''),
   // Demo mode is always read-only, whatever HOMEGANTRY_READONLY, the token or the header say.
-  readonly: demo || envBool('HOMEGANTRY_READONLY', false),
+  readonly: envBool('HOMEGANTRY_READONLY', false) || demo,
   corsOrigins: envString('HOMEGANTRY_CORS_ORIGINS', '')
     .split(/[\s,]+/)
     .filter(Boolean),
