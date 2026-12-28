@@ -356,3 +356,11 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
   texts from old versions must stay readable; no extra state or endpoint is needed to dismiss a notice.
 - 2026-12-28 — A card warns when a helper is less protected than its app, next to the app's own badge. — One badge for
   both would hide which of the two is open.
+- 2026-12-28 — The helpers of a hidden app are hidden with it. What belongs to the app is judged as if nothing were
+  hidden; the folding of all other containers stays as it was. — Folding once with hidden apps counted would move helpers
+  to other apps of the same kind. The way out for one helper is "Always its own card".
+- 2026-12-28 — `GET /api/stacks` answers by rights at one address, uncached, and refuses a wrong token. — Scripts and the
+  settings of editors keep working; an extra parameter would have broken them.
+- 2026-12-28 — The type Traefik reports beats a built-in name when that type keeps nobody out. An address list that holds
+  all public IPv4 or all public IPv6 addresses is public. Only that verdict is kept, not the ranges. — A badge may promise
+  less than there is, never more. `HOMEGANTRY_EXPOSURE_MAP` remains the last word.

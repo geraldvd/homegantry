@@ -73,6 +73,14 @@ them to the name of the service. It can only do that for containers that still h
   you wrote them that way: `HOMEGANTRY_READONLY`, `HOMEGANTRY_DEMO`, `HOMEGANTRY_SHOW_STOPPED`,
   `HOMEGANTRY_HOMEPAGE_COMPAT`, `HOMEGANTRY_EXCLUDE_SELF`, `HOMEGANTRY_COMPOSE_ONLY`, `HOMEGANTRY_HEALTHCHECK` and
   `HOMEGANTRY_HEALTHCHECK_INSECURE_TLS`. With a value it does not know, HomeGantry does not start; the log names it.
+- The helpers of a hidden app no longer have a card of their own. If you want to keep one, show the app for a moment,
+  open the edit dialog, **Detach** the helper, and hide the app again. When a label hides the app, give the helper the
+  label `homegantry.partof: 'none'`.
+- [Exposure badges](/guide/traefik#exposure-badges) can change from **SSO** or **Private** to **Public** or **Unknown**:
+  a middleware that only sounds like a login, and an IP allow-list that lets everybody in, no longer count. The access
+  itself has not changed. If the badge is wrong, set it with `HOMEGANTRY_EXPOSURE_MAP`.
+- `GET /api/stacks` without an editor login gives only the stacks that visitors see. A script that needs all of them has
+  to send the admin token. A request with a wrong token is refused.
 - Containers with the label `homegantry.hidden` are no longer on the dashboard. The same goes for `homegantry.exclude`
   with a value other than `true`, except `false`, `no`, `off` or `0`.
 
