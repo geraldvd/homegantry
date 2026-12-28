@@ -1,6 +1,6 @@
 /** The helpers of a hidden app are hidden with it, and nothing else moves. */
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { container } from '../fixtures/containers.js';
 import { loadApp, openSse, type Env } from '../helpers.js';
 
@@ -86,6 +86,71 @@ describe('hiding an app', () => {
     expect(await s.cards()).toEqual({ 'two-immich': ['two-learning'] });
   });
 
+  it('keeps its helpers hidden when the app is scaled or run once more', async () => {
+    const extra = c('x1', 'exporter', 'example/exporter', partOf('media-jellyfin-1'));
+    const named = c('x2', 'reporter', 'example/reporter', partOf('jellyfin'));
+    const numbered = (id: string, name: string, n: string, oneoff = 'False') =>
+      app({
+        id,
+        name,
+        service: 'jellyfin',
+        labels: {
+          'com.docker.compose.container-number': n,
+          'com.docker.compose.oneoff': oneoff,
+        },
+      });
+    const first = numbered('a1', 'media-jellyfin-1', '1');
+    const s = await setup([first, worker(), extra, named]);
+    await s.hide('a1');
+    expect(await s.cards()).toEqual({});
+
+    s.fake.state.containers = [
+      numbered('a2', 'media-jellyfin-2', '2'),
+      first,
+      worker(),
+      extra,
+      named,
+    ];
+    await s.fullScan();
+    expect(await s.cards()).toEqual({});
+
+    s.fake.state.containers = [numbered('r1', 'tmp', '1', 'True'), first, worker(), extra, named];
+    await s.fullScan();
+    expect(await s.cards()).toEqual({});
+    await s.hide('r1', false);
+    expect(await s.cards()).toEqual({ tmp: [] });
+  });
+
+  it('that ran once leaves the helpers of the visible app alone', async () => {
+    const once = app({
+      id: 'r1',
+      name: 'media-jellyfin-run-0a1b2c',
+      service: 'jellyfin',
+      labels: { 'com.docker.compose.oneoff': 'True' },
+    });
+    const extra = c('x1', 'exporter', 'example/exporter', partOf('jellyfin'));
+    const s = await setup([app(), once, worker(), extra]);
+    const before = await s.cards();
+    await s.hide('r1');
+    delete before['media-jellyfin-run-0a1b2c'];
+    expect(await s.cards()).toEqual(before);
+    expect(before).toEqual({ jellyfin: ['exporter'], 'media-worker': [] });
+  });
+
+  it('that is stopped keeps it in the list for editors while a helper runs', async () => {
+    const s = await setup([app(), worker()], { HOMEGANTRY_SHOW_STOPPED: 'false' });
+    await s.hide('a1');
+    const stopped = { ...app(), State: 'exited', Status: 'Exited (0) 1 minute ago' };
+    s.fake.state.containers = [stopped, worker()];
+    await s.fullScan();
+    expect(await s.cards()).toEqual({});
+    expect(await s.all()).toEqual({ jellyfin: ['media-worker'] });
+    const done = { ...worker(), State: 'exited', Status: 'Exited (0) 1 minute ago' };
+    s.fake.state.containers = [stopped, done];
+    await s.fullScan();
+    expect(await s.all()).toEqual({});
+  });
+
   it('keeps its helper hidden while the app is recreated', async () => {
     const s = await setup([app(), worker()]);
     await s.hide('a1');
@@ -152,6 +217,24 @@ describe('an app that a label leaves out', () => {
     // Hiding the other one by an edit still hides its helper.
     await s.hide('a1');
     expect(await s.cards()).toEqual({});
+  });
+
+  it('in another project does not take the helper of a visible app', async () => {
+    const s = await setup([
+      c('b1', 'blog-app-1', 'example/blog', { project: 'blog', service: 'app' }),
+      c('b2', 'blog-mailer-1', 'example/mailer', { project: 'blog', ...partOf('app') }),
+      c('o1', 'app', 'example/other', { project: 'other', labels: { 'homegantry.hidden': '1' } }),
+    ]);
+    expect(await s.cards()).toEqual({ 'blog-app-1': ['blog-mailer-1'] });
+  });
+
+  it('is named in the log with the helpers it takes along, once', async () => {
+    const info = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const s = await setup([app({ labels: { 'homegantry.hidden': 'true' } }), worker()]);
+    await s.fullScan();
+    const lines = info.mock.calls.map(String).filter((l) => l.includes('media-worker'));
+    expect(lines).toHaveLength(1);
+    info.mockRestore();
   });
 
   it('counts only when the label works', async () => {

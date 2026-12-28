@@ -105,7 +105,8 @@ level yourself with `HOMEGANTRY_EXPOSURE_MAP`.
 
 How the level is decided:
 
-1. Chains are expanded, including nested chains. A chain is judged by its members, not by its name.
+1. Chains are expanded, including nested chains. A chain is judged by its members, not by its name;
+   without members it is `unknown`.
 2. Each middleware is classified by `HOMEGANTRY_EXPOSURE_MAP`, then by the default name patterns, then by its Traefik
    type. A default name pattern does not count when Traefik reports a type that keeps nobody out: `authentik-headers`
    that only sets headers is not a login.
@@ -123,7 +124,7 @@ Default name patterns (case-insensitive):
 | `*ipallowlist*`, `*ipwhitelist*` | `private` |
 
 An IP allow-list is `public` when its ranges together hold every public IPv4 address or every public IPv6 address, for
-example `0.0.0.0/0`, or `0.0.0.0/1` with `128.0.0.0/1`. When Traefik does not report its ranges it is `unknown`.
+example `0.0.0.0/0`, or `0.0.0.0/1` with `128.0.0.0/1`. Private and reserved addresses may be missing. When Traefik does not report its ranges it is `unknown`.
 
 Type fallback: `forwardAuth`, `basicAuth` and `digestAuth` count as `sso`; `ipAllowList` and `ipWhiteList` as
 `private`. Traefik's built-in middlewares that do not restrict access (`headers`, `compress`, `rateLimit`, ...) are

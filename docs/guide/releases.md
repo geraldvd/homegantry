@@ -73,14 +73,20 @@ them to the name of the service. It can only do that for containers that still h
   you wrote them that way: `HOMEGANTRY_READONLY`, `HOMEGANTRY_DEMO`, `HOMEGANTRY_SHOW_STOPPED`,
   `HOMEGANTRY_HOMEPAGE_COMPAT`, `HOMEGANTRY_EXCLUDE_SELF`, `HOMEGANTRY_COMPOSE_ONLY`, `HOMEGANTRY_HEALTHCHECK` and
   `HOMEGANTRY_HEALTHCHECK_INSECURE_TLS`. With a value it does not know, HomeGantry does not start; the log names it.
-- The helpers of a hidden app no longer have a card of their own. If you want to keep one, show the app for a moment,
-  open the edit dialog, **Detach** the helper, and hide the app again. When a label hides the app, give the helper the
-  label `homegantry.partof: 'none'`.
+- The helpers of a hidden app no longer have a card of their own. If you want to keep one, show the app for a moment (start
+  it first when it is stopped, and show its stack), open the edit dialog, **Detach** the helper, and hide the app again.
+- When a label hides the app, its helpers are gone for editors too; the log names them. In a project where the hidden
+  container is the only app HomeGantry knows, a worker of another app can be among them. To keep one, give it the label
+  `homegantry.partof: 'none'`. If you attached it to the app in the dashboard, that edit wins: take the label off the app
+  for a moment, **Detach** the helper, and put the label back.
+- Containers of a hidden stack are no longer shown to visitors as helpers on cards of other stacks.
 - [Exposure badges](/guide/traefik#exposure-badges) can change from **SSO** or **Private** to **Public** or **Unknown**:
   a middleware that only sounds like a login, and an IP allow-list that lets everybody in, no longer count. The access
   itself has not changed. If the badge is wrong, set it with `HOMEGANTRY_EXPOSURE_MAP`.
 - `GET /api/stacks` without an editor login gives only the stacks that visitors see. A script that needs all of them has
-  to send the admin token. A request with a wrong token is refused.
+  to send the admin token; with `HOMEGANTRY_READONLY=true` or without a login nobody gets the others. A request with a
+  wrong token is refused.
+- Reload dashboards that are still open in a browser. In an old page a stack you hide disappears from the settings.
 - Containers with the label `homegantry.hidden` are no longer on the dashboard. The same goes for `homegantry.exclude`
   with a value other than `true`, except `false`, `no`, `off` or `0`.
 

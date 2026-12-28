@@ -1,6 +1,6 @@
 # Spec coverage
 
-Which test guards which rule of the specs in `openspec/specs/`. State: version 0.5.3 plus the change `keep-edits-and-stay-hidden`. Checked by reading the tests, not by their names.
+Which test guards which rule of the specs in `openspec/specs/`. State: version 0.5.3 plus the changes `keep-edits-and-stay-hidden` and `visitor-view-and-badges`. Checked by reading the tests, not by their names.
 
 - **Tested**: the rule and its scenarios have tests, and no gap was found.
 - **Partly tested**: the main rule has a test; what is missing is named.
@@ -9,7 +9,7 @@ Which test guards which rule of the specs in `openspec/specs/`. State: version 0
 
 | Requirements | Tested | Partly tested | No test | Proven by breaking it |
 | ------------ | ------ | ------------- | ------- | --------------------- |
-| 51           | 38     | 13            | 0       | 50                    |
+| 53           | 40     | 13            | 0       | 52                    |
 
 ## Missing tests, worst first
 
@@ -100,6 +100,11 @@ Tested, proven by breaking it.
 - `test/server/icons-coverage.test.ts`: `is 401 without a token when editing is enabled`
 - `test/server/visitor-list.test.ts`: `leaves out the services of a hidden stack`
 - `test/server/visitor-list.test.ts`: `does not name a hidden container as a helper of its app`
+- `test/server/visitor-stacks.test.ts`: `names a hidden stack to editors only`
+- `test/server/visitor-stacks.test.ts`: `refuses a wrong token and counts it as a guess`
+- `test/server/visitor-stacks.test.ts`: `is not on the card in the list`
+- `test/server/visitor-stacks.test.ts`: `leaves an open dashboard when its stack is hidden, and comes back`
+- `test/server/visitor-stacks.test.ts`: `gives no sign when it stops`
 - `test/server/saved-files.test.ts`: `visitors do not get the notices`
 
 ### Only known fields leave the server
@@ -172,6 +177,7 @@ Tested, proven by breaking it.
 - `test/client/hidden-services.test.tsx`: `Show saves it, takes it off the list and moves the focus to the next one`
 - `test/client/hidden-services.test.tsx`: `says so when it could not be saved, and keeps it in the list`
 - `test/client/hidden-services.test.tsx`: `a visitor gets no list and no notices, and the page does not ask for them`
+- `test/client/stack-settings.test.tsx`: `a stack stays in the settings when it is hidden, and can be shown again`
 
 ## discovery-and-matching
 
@@ -260,6 +266,20 @@ Partly tested, proven by breaking it.
 - `test/server/helpers.test.ts`: `an unknown partof target folds nothing`
 - `test/server/helpers.test.ts`: `"Show helpers as separate cards" (default off) shows every container as before`
 - **No test** for two containers that name each other: letting both disappear goes unnoticed.
+
+### Helpers go with a hidden app
+
+Tested, proven by breaking it.
+
+- `test/server/hidden-app-helpers.test.ts`: `hides its helper, also on an open dashboard, until it is shown again`
+- `test/server/hidden-app-helpers.test.ts`: `keeps a container that always has its own card`
+- `test/server/hidden-app-helpers.test.ts`: `does not move its helper to the card of another copy`
+- `test/server/hidden-app-helpers.test.ts`: `keeps its helpers hidden when the app is scaled or run once more`
+- `test/server/hidden-app-helpers.test.ts`: `that ran once leaves the helpers of the visible app alone`
+- `test/server/hidden-app-helpers.test.ts`: `that is stopped keeps it in the list for editors while a helper runs`
+- `test/server/hidden-app-helpers.test.ts`: `goes with the app through several others, in any order`
+- `test/server/hidden-app-helpers.test.ts`: `%s: takes its helper along`
+- `test/server/hidden-app-helpers.test.ts`: `in another project does not take the helper of a visible app`
 
 ### Services only Traefik knows
 
@@ -367,6 +387,17 @@ Tested, proven by breaking it.
 - `test/server/exposure.test.ts`: `a middleware Traefik did not report gives unknown`
 - `test/server/exposure.test.ts`: `middlewares that do not restrict access keep a router public`
 - `test/server/exposure.test.ts`: `follows a chain, resolving members against the chain provider`
+- `test/server/exposure-types.test.ts`: `%s (%s) is public`
+- `test/server/exposure-types.test.ts`: `a group is judged by its members`
+
+### An open address list is public
+
+Tested, proven by breaking it.
+
+- `test/server/exposure-types.test.ts`: `%j lets everybody in: public`
+- `test/server/exposure-types.test.ts`: `%j does not: private`
+- `test/server/exposure-types.test.ts`: `with addresses that cannot be read (%j) is unknown, whatever its name`
+- `test/server/exposure-types.test.ts`: `for everybody next to a login leaves the login`
 
 ### The most open route decides
 
@@ -392,6 +423,7 @@ Partly tested, proven by breaking it.
 - `test/server/exposure.test.ts`: `maps exact names and globs, ignoring case and the provider`
 - `test/server/exposure.test.ts`: `skips invalid entries with a warning that does not crash`
 - `test/server/exposure.test.ts`: `accepts 'vpn-only' in HOMEGANTRY_EXPOSURE_MAP as 'private'`
+- `test/server/exposure-types.test.ts`: `the map of the owner still wins`
 - **No test** for "first match first" and a pattern with the provider in the name: both were broken without a test noticing.
 
 ### No badge without knowledge

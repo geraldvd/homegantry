@@ -1,4 +1,4 @@
-import { useState, useEffect, useId, useRef } from 'react';
+import { useCallback, useState, useEffect, useId, useRef } from 'react';
 import { useSettings, useStacks } from '../context/ServiceContext';
 import { getStacks, updateSettings, updateStack } from '../api/client';
 import type { DashboardSettings, StackConfig } from '../types';
@@ -43,17 +43,21 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
     setLocal(settings);
   }, [settings]);
 
+  // Only the last of several answers counts.
+  const lastRead = useRef(0);
+  const readStacks = useCallback(async () => {
+    const read = ++lastRead.current;
+    try {
+      const all = await getStacks();
+      if (read === lastRead.current) setStacks(all);
+    } catch {
+      // keep what is shown
+    }
+  }, []);
+
   useEffect(() => {
-    let active = true;
-    getStacks()
-      .then((all) => active && setStacks(all))
-      .catch(() => {
-        /* keep what is shown */
-      });
-    return () => {
-      active = false;
-    };
-  }, [shownStacks]);
+    void readStacks();
+  }, [shownStacks, readStacks]);
 
   const save = async (patch: Partial<DashboardSettings>) => {
     const next = { ...local, ...patch };
@@ -70,7 +74,7 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
   const handleStackUpdate = async (name: string, patch: Partial<StackConfig>) => {
     try {
       await updateStack(name, patch);
-      setStacks(await getStacks());
+      await readStacks();
     } catch {
       // ignore
     }

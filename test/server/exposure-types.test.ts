@@ -77,6 +77,13 @@ describe('a name that promises more than the type', () => {
     expect((await badge([chain, login], { use: [chain.name] })).exposure).toBe('sso');
   });
 
+  it.each(['authelia-chain@file', 'ipallowlist-x@file', 'gzip@file'])(
+    'a group without members is unknown: %s',
+    async (name) => {
+      expect((await badge([{ name, type: 'chain', chain: {} }])).exposure).toBe('unknown');
+    },
+  );
+
   it('the map of the owner still wins', async () => {
     const map = 'authentik-headers=sso';
     const result = await badge([{ name: 'authentik-headers@file', type: 'headers' }], { map });
@@ -89,6 +96,16 @@ describe('a name that promises more than the type', () => {
     expect((await badge([], { use: ['authentik@file'] })).exposure).toBe('sso');
   });
 });
+
+/** The ranges that together are all IPv4 addresses except `address/bits`. */
+function allExcept(address: string, bits: number): string[] {
+  const n = address.split('.').reduce((sum, part) => sum * 256 + Number(part), 0);
+  return Array.from({ length: bits }, (_, i) => {
+    const size = 2 ** (31 - i);
+    const start = Math.floor(n / size) % 2 === 0 ? n - (n % size) + size : n - (n % size) - size;
+    return `${[24, 16, 8, 0].map((s) => Math.floor(start / 2 ** s) % 256).join('.')}/${i + 1}`;
+  });
+}
 
 describe('an address list', () => {
   it.each([
@@ -106,6 +123,20 @@ describe('an address list', () => {
     // Everything except private and reserved addresses.
     [['0.0.0.0/1', '128.0.0.0/2', '192.0.0.0/3']],
     [['0.0.0.0/0', 'nonsense']],
+    // Everything except one reserved block each.
+    [allExcept('192.0.0.0', 24)],
+    [allExcept('192.0.2.0', 24)],
+    [allExcept('192.88.99.0', 24)],
+    [allExcept('198.18.0.0', 15)],
+    [allExcept('198.51.100.0', 24)],
+    [allExcept('203.0.113.0', 24)],
+    [
+      ['2000::/16', '2001:200::/23', '2001:400::/22', '2001:800::/21', '2001:1000::/20'].concat(
+        ['2001:2000::/19', '2001:4000::/18', '2001:8000::/17', '2003::/16', '2004::/14'],
+        ['2008::/13', '2010::/12', '2020::/11', '2040::/10', '2080::/9', '2100::/8', '2200::/7'],
+        ['2400::/6', '2800::/5', '3000::/4'],
+      ),
+    ],
   ])('%j lets everybody in: public', async (ranges) => {
     const result = await badge([list('lan-ipallowlist@file', ranges)]);
     expect(result.exposure).toBe('public');

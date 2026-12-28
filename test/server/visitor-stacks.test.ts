@@ -59,6 +59,17 @@ describe('the list of stacks', () => {
     }
   });
 
+  it('ignores the token of another program when there is no admin token', async () => {
+    const s = await loadApp(
+      lab(),
+      { HOMEGANTRY_ADMIN_TOKEN: '' },
+      { failedAuthLimit: { windowMs: 60_000, max: 1 } },
+    );
+    for (let i = 0; i < 3; i++) {
+      await request(s.app).get('/api/stacks').set('Authorization', 'Bearer other').expect(200);
+    }
+  });
+
   it('refuses a wrong token and counts it as a guess', async () => {
     const s = await loadApp(
       lab(),
@@ -138,6 +149,35 @@ describe('the live updates about stacks', () => {
     await s.api.patch('/api/stacks/backstage').send({ displayName: 'Quiet corner' }).expect(200);
     await settle();
     expect(sse.events).toHaveLength(1);
+    sse.close();
+  });
+
+  it('give the new name of a stack that had no card for a while', async () => {
+    const s = await setup([lab()[0]!, lab()[3]!]);
+    const sse = await openSse(s.app);
+    await sse.waitFor(1);
+    await s.api.put('/api/services/c4/override').send({ hidden: true }).expect(200);
+    await sse.waitFor(2);
+    await s.api.patch('/api/stacks/backstage').send({ displayName: 'Garden' }).expect(200);
+    await s.api.put('/api/services/c4/override').send({ hidden: false }).expect(200);
+    await sse.waitFor(4);
+    expect(sse.events.slice(2)).toMatchObject([
+      { type: 'stacks_updated', data: { backstage: { displayName: 'Garden' } } },
+      { type: 'service_updated', data: { id: 'c4' } },
+    ]);
+    sse.close();
+  });
+
+  it('say nothing about a hidden stack after the last card of another one went', async () => {
+    const s = await setup([lab()[0]!, lab()[3]!]);
+    s.stacksStore.set({ backstage: { visible: false } });
+    const sse = await openSse(s.app);
+    await sse.waitFor(1);
+    await s.api.put('/api/services/c1/override').send({ hidden: true }).expect(200);
+    await sse.waitFor(2);
+    await s.api.patch('/api/stacks/backstage').send({ displayName: 'Quiet corner' }).expect(200);
+    await settle();
+    expect(sse.events.map((e) => e.type)).toEqual(['initial_state', 'service_removed']);
     sse.close();
   });
 

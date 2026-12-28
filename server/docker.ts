@@ -179,6 +179,8 @@ let scanned: MatchInput[] = [];
 let leftOut: MatchInput[] = [];
 /** Folded helper container id → id of the app card it is shown on. */
 let folded = new Map<string, string>();
+/** The last names that were logged as left out together with their app. */
+let loggedGone = '';
 
 function foldItem(input: MatchInput): FoldItem {
   const override = resolveOverride(input.id, input.name);
@@ -200,14 +202,25 @@ function rebuild(): void {
   const items = scanned.map(foldItem);
   const separate = settingsStore.get().showHelpersSeparately === true;
   const result = separate
-    ? { cards: items.map((i) => i.service), folded: new Map<string, string>() }
+    ? { cards: items.map((i) => i.service), folded: new Map<string, string>(), gone: [] }
     : foldHelpers([...items, ...leftOut.map((i) => ({ ...foldItem(i), leftOut: true }))]);
 
+  const gone = result.gone.join(', ');
+  if (gone && gone !== loggedGone) {
+    console.log(`[docker] not on the dashboard, a label hides the app they belong to: ${gone}`);
+  }
+  loggedGone = gone;
+
+  const hiddenByUser = new Set(items.filter((i) => i.hiddenByUser).map((i) => i.service.id));
   const prev = services;
   const next = new Map<string, Service>();
   for (const card of result.cards) {
     // A stopped container is only listed when stopped containers are shown (as before M7).
-    if (!config.showStopped && card.status !== 'running') continue;
+    // Editors keep a hidden one while a helper of it runs, or they could not find that helper.
+    const needed =
+      hiddenByUser.has(card.id) &&
+      card.helpers?.some((h) => h.status !== 'stopped' && h.status !== 'completed');
+    if (!config.showStopped && card.status !== 'running' && !needed) continue;
     next.set(card.id, card);
   }
   for (const route of standaloneRoutes()) {

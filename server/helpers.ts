@@ -17,6 +17,7 @@
 import { findPartOfByImage } from './knowledge-base.js';
 import type { MatchInput } from './matcher.js';
 import type { HelperSummary, KnownService, Service } from './types.js';
+import { parseYesNo } from './yes-no.js';
 
 /**
  * Compose service / container names of helpers: the name itself (`db`), or a name ending in
@@ -66,6 +67,8 @@ export interface FoldItem {
   hiddenByUser: boolean;
   /** Left out by a label: it gets no card, but its helpers go with it. */
   leftOut?: boolean;
+  /** When it stands for several containers of one Compose service: the names of all. */
+  otherNames?: string[];
 }
 
 function kbId(item: FoldItem): string | undefined {
@@ -122,6 +125,14 @@ function pickApp(helper: FoldItem, candidates: FoldItem[]): FoldItem | undefined
   return best > 0 && top.length === 1 ? top[0]!.c : undefined;
 }
 
+const sameProjectAs = (a: FoldItem) => (b: FoldItem) =>
+  a.input.compose_project === b.input.compose_project;
+
+/** Without what a label leaves out in another project: a visible app comes first. */
+function nearby(items: readonly FoldItem[], helper: FoldItem): FoldItem[] {
+  return items.filter((i) => !i.leftOut || sameProjectAs(helper)(i));
+}
+
 /** The container a `partOf` value names: a container name, else a Compose service. */
 function findTarget(
   items: readonly FoldItem[],
@@ -129,12 +140,10 @@ function findTarget(
   value: string,
 ): FoldItem | undefined {
   const others = items.filter((i) => i !== helper);
-  const byName = others.find((i) => i.input.name === value);
+  const byName = others.find((i) => i.input.name === value || i.otherNames?.includes(value));
   if (byName) return byName;
   const byService = others.filter((i) => i.input.compose_service === value);
-  const sameProject = byService.filter(
-    (i) => i.input.compose_project === helper.input.compose_project,
-  );
+  const sameProject = byService.filter(sameProjectAs(helper));
   if (sameProject.length === 1) return sameProject[0];
   return byService.length === 1 ? byService[0] : undefined;
 }
@@ -175,7 +184,9 @@ function findLinks(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
     if (!item.explicit) continue;
     decided.add(item);
     if (item.explicit === 'none' || item.hiddenByUser) continue;
-    const target = findTarget(items, item, item.explicit);
+    const target =
+      findTarget(nearby(items, item), item, item.explicit) ??
+      findTarget(items, item, item.explicit);
     if (target && !target.hiddenByUser) appOf.set(item, target);
   }
 
@@ -188,7 +199,7 @@ function findLinks(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
     const candidates = items.filter(
       (c) => c !== item && kbId(c) === app && isApp(c) && !c.hiddenByUser,
     );
-    const target = pickApp(item, candidates);
+    const target = pickApp(item, nearby(candidates, item)) ?? pickApp(item, candidates);
     if (target) appOf.set(item, target);
   }
 
@@ -211,12 +222,15 @@ function findLinks(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
   return appOf;
 }
 
-/** The same for the old and the new container of a Compose service that is being recreated. */
-function instanceOf({ input }: FoldItem): string {
-  const { compose_project: project, compose_service: service, labels } = input;
-  if (!project || !service) return input.id;
-  return JSON.stringify([project, service, labels['com.docker.compose.container-number'] ?? '1']);
+/** The same for all containers of a Compose service: copies, and old and new while recreating. */
+function serviceKey({ input }: FoldItem): string {
+  const { compose_project: project, compose_service: service } = input;
+  return project && service ? JSON.stringify([project, service]) : input.id;
 }
+
+/** Started with `docker compose run`, next to the service itself. */
+const ranOnce = ({ input }: FoldItem) =>
+  parseYesNo(input.labels['com.docker.compose.oneoff'] ?? '') === true;
 
 /**
  * For every container that belongs to a hidden one, directly or through others: that hidden one.
@@ -228,25 +242,33 @@ function hiddenOwners(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
   const owners = new Map<FoldItem, FoldItem>();
   if (!items.some(isHidden)) return owners;
 
-  const instances = new Map<string, FoldItem[]>();
+  const services = new Map<string, FoldItem[]>();
   for (const item of items) {
-    const key = instanceOf(item);
-    instances.set(key, [...(instances.get(key) ?? []), item]);
+    const key = serviceKey(item);
+    services.set(key, [...(services.get(key) ?? []), item]);
   }
-  /** One entry per instance; Compose puts something in front of the name of one of the two. */
-  const entries = new Map<FoldItem, FoldItem[]>();
-  for (const same of instances.values()) {
-    const shortest = same.reduce((a, b) => (b.input.name.length < a.input.name.length ? b : a));
-    entries.set({ ...shortest, hiddenByUser: false }, same);
+  /** One entry per service, hidden when all its containers are (what ran once does not count). */
+  const entries = new Map<FoldItem, { all: FoldItem[]; owner?: FoldItem }>();
+  for (const all of services.values()) {
+    const regular = all.filter((i) => !ranOnce(i));
+    const counted = regular.length > 0 ? regular : all;
+    const entry = {
+      ...counted[0]!,
+      hiddenByUser: false,
+      leftOut: counted.every((i) => i.leftOut),
+      otherNames: all.map((i) => i.input.name),
+    };
+    const owner = counted.find((i) => i.hiddenByUser && !i.leftOut) ?? counted[0];
+    entries.set(entry, { all, ...(counted.every(isHidden) ? { owner } : {}) });
   }
 
   const links = findLinks([...entries.keys()]);
-  for (const [entry, same] of entries) {
+  for (const [entry, { all }] of entries) {
     const seen = new Set([entry]);
     for (let at = links.get(entry); at && !seen.has(at); at = links.get(at)) {
-      const owner = entries.get(at)!.find(isHidden);
+      const { owner } = entries.get(at)!;
       if (owner) {
-        for (const item of same) owners.set(item, owner);
+        for (const item of all) owners.set(item, owner);
         break;
       }
       seen.add(at);
@@ -256,12 +278,14 @@ function hiddenOwners(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
 }
 
 /**
- * Decide which containers are helpers of which app. Returns the cards (apps carry `helpers`)
- * and, for every folded container, the id of the card it was folded into.
+ * Decide which containers are helpers of which app. Returns the cards (apps carry `helpers`), for
+ * every folded container the id of the card it was folded into, and the names of the helpers that
+ * are gone with an app a label leaves out.
  */
 export function foldHelpers(all: readonly FoldItem[]): {
   cards: Service[];
   folded: Map<string, string>;
+  gone: string[];
 } {
   const items = all.filter((i) => !i.leftOut);
   const appOf = findLinks(items);
@@ -318,5 +342,5 @@ export function foldHelpers(all: readonly FoldItem[]): {
       );
     cards.push({ ...item.service, helpers: list });
   }
-  return { cards, folded };
+  return { cards, folded, gone: [...gone].map((i) => i.input.name).sort() };
 }

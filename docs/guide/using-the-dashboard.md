@@ -60,7 +60,8 @@ own status does not change: a running Nextcloud with a stopped Redis is still **
 Helpers are not health-checked.
 
 When you hide an app, its helpers are hidden with it. They come back when you show the app again. To keep one on the
-dashboard, set its card to _Always its own card_ (below).
+dashboard, set its card to _Always its own card_ (below); a database or cache you also have to show once, under **Hidden
+services** in the settings.
 
 With `HOMEGANTRY_SHOW_STOPPED=false` a stopped app card is left out together with its helpers, even the ones that are
 still running (a worker or a database). Turn stopped containers on, or give the helper a card of its own (below), to

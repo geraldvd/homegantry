@@ -222,7 +222,8 @@ export function createSecurity(options: SecurityOptions = {}) {
    */
   const readStacks: RequestHandler = (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
-    const auth = req.get('authorization') ? checkAuth(req, res) : authenticate(req);
+    const guess = authMethods.token && /^Bearer\s/i.test(req.get('authorization') ?? '');
+    const auth = guess ? checkAuth(req, res) : authenticate(req);
     if (!auth) return;
     res.locals.canEdit = auth.canEdit;
     next();

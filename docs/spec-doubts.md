@@ -2,7 +2,7 @@
 
 Behaviour that is **not** in the specs because it is not clear that it is meant this way. Each has a proposed answer; the owner decides.
 When it is decided, it becomes a requirement or a fix and leaves this list. A number that is missing is solved or was decided elsewhere.
-State: version 0.5.3 plus the change `keep-edits-and-stay-hidden`. "Tried" means that it was seen happening, with made-up
+State: version 0.5.3 plus the changes `keep-edits-and-stay-hidden` and `visitor-view-and-badges`. "Tried" means that it was seen happening, with made-up
 containers and files. A reviewer is one of the two review agents that checked the specs.
 
 ## Medium
@@ -61,7 +61,7 @@ containers and files. A reviewer is one of the two review agents that checked th
 - **Expected:** a running container can be seen somewhere.
 - **How we know:** tried.
 - **How bad:** medium.
-- **Proposed:** keep the card of a stopped app when it has a running helper.
+- **Proposed:** keep the card of a stopped app when it has a running helper, as editors already see for an app they hid.
 
 ### 14. Docker can hang without anybody noticing
 
@@ -99,9 +99,9 @@ containers and files. A reviewer is one of the two review agents that checked th
 - **How we know:** tried.
 - **Proposed:** drop the result when the container stops.
 
-### 20. Settings and stacks are not read again after a lost connection
+### 20. Settings are not read again after a lost connection
 
-- **Now:** the page then gets the current cards, but settings and stack names only at the next change or reload (`src/context/ServiceContext.tsx`).
+- **Now:** the page then gets the current cards and stack names, but settings only at the next change or reload (`src/context/ServiceContext.tsx`).
 - **How we know:** tried by a reviewer.
 - **Proposed:** read them again on every connection.
 

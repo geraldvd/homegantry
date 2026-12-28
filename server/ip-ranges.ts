@@ -3,16 +3,26 @@ import net from 'node:net';
 
 type Range = [first: bigint, last: bigint];
 
-/** Private, reserved and multicast IPv4: a list without them still lets the internet in. */
-const NOT_PUBLIC_V4 = [
+/** Private, reserved and multicast: a list without them still lets the internet in. */
+const NOT_PUBLIC = [
   '0.0.0.0/8',
   '10.0.0.0/8',
   '100.64.0.0/10',
   '127.0.0.0/8',
   '169.254.0.0/16',
   '172.16.0.0/12',
+  '192.0.0.0/24',
+  '192.0.2.0/24',
+  '192.88.99.0/24',
   '192.168.0.0/16',
+  '198.18.0.0/15',
+  '198.51.100.0/24',
+  '203.0.113.0/24',
   '224.0.0.0/3',
+  '2001::/23',
+  '2001:db8::/32',
+  '2002::/16',
+  '3fff::/20',
 ];
 const ALL_V4: Range = [0n, (1n << 32n) - 1n];
 /** All public IPv6 addresses: `2000::/3`. */
@@ -74,7 +84,7 @@ function covers(ranges: Range[], [first, last]: Range): boolean {
 export function whoGetsIn(list: unknown): 'everybody' | 'some' | 'unknown' {
   if (!Array.isArray(list) || list.length === 0) return 'unknown';
   const parsed = list.map(parseRange);
-  const known = [...parsed, ...NOT_PUBLIC_V4.map(parseRange)].filter((r) => r !== undefined);
+  const known = [...parsed, ...NOT_PUBLIC.map(parseRange)].filter((r) => r !== undefined);
   const of = (family: 4 | 6) => known.filter((r) => r.family === family).map((r) => r.range);
   if (covers(of(4), ALL_V4) || covers(of(6), PUBLIC_V6)) return 'everybody';
   return parsed.includes(undefined) ? 'unknown' : 'some';

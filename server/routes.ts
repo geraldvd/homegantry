@@ -328,9 +328,17 @@ router.get('/api/events', (_req: Request, res: Response) => {
   const shown = new Map(initial.map((s) => [s.id, helperIds(s)]));
   // The stacks it knows, for their names and icons.
   let stacks = visitorStacks(allStacks());
+  // The same, without those of which the last card went: that is not a change to report later.
+  let current = stacks;
   const sendStacks = (next: Record<string, StackConfig>) => {
-    stacks = next;
+    stacks = current = next;
     send({ type: 'stacks_updated', data: publicStacks(next) });
+  };
+
+  const removed = (id: string) => {
+    const left = visitorStacks(allStacks());
+    current = Object.fromEntries(Object.entries(current).filter(([n]) => Object.hasOwn(left, n)));
+    send({ type: 'service_removed', data: { id } });
   };
 
   // Forward docker events
@@ -341,19 +349,20 @@ router.get('/api/events', (_req: Request, res: Response) => {
       shown.set(svc.id, helperIds(card));
       send({ type: 'service_updated', data: publicService(withHealth(card)) });
     } else if (shown.delete(svc.id)) {
-      send({ type: 'service_removed', data: { id: svc.id } });
+      removed(svc.id);
     }
   };
   const onRemoved = (data: { id: string }) => {
     // Only for services this client was shown: the id of a hidden service stays private.
-    if (shown.delete(data.id)) send({ type: 'service_removed', data: { id: data.id } });
+    if (shown.delete(data.id)) removed(data.id);
   };
   const onSettings = (data: DashboardSettings) => {
     send({ type: 'settings_updated', data: publicSettings(data) });
   };
   const onStacksUpdated = (data: Record<string, StackConfig>) => {
     const next = visitorStacks(data);
-    if (JSON.stringify(next) !== JSON.stringify(stacks)) sendStacks(next);
+    if (JSON.stringify(next) !== JSON.stringify(current)) sendStacks(next);
+    stacks = current = next;
     // A toggled stack changes which services are visible, and the helpers on other cards.
     for (const svc of getServices()) {
       const now = isVisible(svc) ? helperIds(visitorCard(svc)) : undefined;

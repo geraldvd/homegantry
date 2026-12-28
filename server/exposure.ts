@@ -170,7 +170,11 @@ export function resolveExposure(
     const custom = ruleLevel(customRules, name);
     if (!custom) {
       // What keeps nobody out does not count, whatever it is called. Of a chain, the members do.
-      if (type && (NEUTRAL_TYPES.has(type) || (type === 'chain' && info?.chain?.length))) continue;
+      if (type && NEUTRAL_TYPES.has(type)) continue;
+      if (type === 'chain') {
+        if (!info?.chain?.length) consider('unknown', `${label} (chain without members)`);
+        continue;
+      }
       if (info?.addresses === 'everybody') {
         openLists.push(label);
         continue;
@@ -182,7 +186,6 @@ export function resolveExposure(
     }
     const byName = custom ?? ruleLevel(DEFAULT_EXPOSURE_RULES, name);
     if (byName) consider(byName, type ? `${label} (${type})` : label);
-    else if (type === 'chain') continue;
     else if (type && TYPE_LEVELS[type]) consider(TYPE_LEVELS[type]!, `${label} (${type})`);
     else consider('unknown', label);
   }
