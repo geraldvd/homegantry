@@ -135,7 +135,7 @@ A stopped container SHALL be shown as Stopped, whatever its last result was. Oth
 
 ### Requirement: Exposure of one route
 
-The strictest access rule on a route SHALL decide: private (address list), then SSO (login), then unknown, then public. Groups of rules SHALL be opened up. A rule of which HomeGantry knows neither the name nor the type SHALL count as unknown. Rules that keep nobody out and have a neutral name SHALL not count.
+The strictest access rule on a route SHALL decide: private (address list), then SSO (login), then unknown, then public. Groups of rules SHALL be opened up. A rule of which HomeGantry knows neither the name nor the type SHALL count as unknown. Rules that keep nobody out SHALL not count, whatever they are called.
 
 #### Scenario: No rules
 
@@ -151,6 +151,11 @@ The strictest access rule on a route SHALL decide: private (address list), then 
 
 - **WHEN** a group holds a login rule
 - **THEN** the route is SSO
+
+#### Scenario: Sounds like a login
+
+- **WHEN** the only rule on a route is called `authentik-headers` and only sets headers
+- **THEN** the route is public
 
 ### Requirement: The most open route decides
 
@@ -199,6 +204,11 @@ A route that only sends visitors on from HTTP to HTTPS SHALL not count for the e
 - **WHEN** the map uses `vpn-only`, the former name of private
 - **THEN** it still means private
 
+#### Scenario: Open list with an entry in the map
+
+- **WHEN** the map says that `office-*` is private and the list `office-gate` lets everybody in
+- **THEN** the route is private: the owner decides
+
 ### Requirement: No badge without knowledge
 
 Without the Traefik API, while it does not answer, or for a service without a route, there SHALL be no exposure badge. An old badge SHALL not survive the next successful scan.
@@ -231,3 +241,22 @@ A helper with a Traefik route SHALL have its own exposure badge in the list of h
 
 - **WHEN** Traefik is not used, or a helper has no route
 - **THEN** that helper has no badge and causes no warning
+
+### Requirement: An open address list is public
+
+An address list that lets every public IPv4 address or every public IPv6 address in SHALL not count as protection, also when the addresses are split over several entries. Private and reserved addresses may be missing from the list. HomeGantry SHALL keep only that verdict, never the addresses.
+
+#### Scenario: Address list for everybody
+
+- **WHEN** an address list holds `0.0.0.0/0` or `::/0`, or parts that together are the same
+- **THEN** the route is public, and the tooltip says why
+
+#### Scenario: Together with a login
+
+- **WHEN** the route also needs a login
+- **THEN** it is SSO
+
+#### Scenario: Addresses not reported
+
+- **WHEN** Traefik reports an address list without its addresses
+- **THEN** the route is unknown, not private
