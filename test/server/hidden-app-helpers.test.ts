@@ -14,11 +14,15 @@ const worker = (more: Partial<Options> = {}) => c('w1', 'media-worker', 'example
 const partOf = (value: string) => ({ labels: { 'homegantry.partof': value } });
 
 async function setup(containers: ReturnType<typeof container>[], env: Env = {}) {
-  const s = await loadApp(containers, {
-    HOMEGANTRY_ADMIN_TOKEN: TOKEN,
-    HOMEGANTRY_COMPOSE_ONLY: 'false',
-    ...env,
-  });
+  const s = await loadApp(
+    containers,
+    {
+      HOMEGANTRY_ADMIN_TOKEN: TOKEN,
+      HOMEGANTRY_COMPOSE_ONLY: 'false',
+      ...env,
+    },
+    { writeLimit: { windowMs: 60_000, max: 10_000 } },
+  );
   const api = request.agent(s.app).set('Authorization', `Bearer ${TOKEN}`);
   type Card = { container: { name: string }; helpers?: { containerName: string }[] };
   const cards = async (path = '/api/services') =>
@@ -137,6 +141,19 @@ describe('hiding an app', () => {
     expect(before).toEqual({ jellyfin: ['exporter'], 'media-worker': [] });
   });
 
+  it('that ran once takes only a helper that names it', async () => {
+    const image = 'ghcr.io/immich-app/immich-server';
+    const labels = { 'com.docker.compose.oneoff': 'True' };
+    const s = await setup([
+      c('i1', 'immich', image, { service: 'server' }),
+      c('r1', 'photos-immich-run-0a1b2c', image, { service: 'server', labels }),
+      c('ml', 'photos-immich-learning-1', 'ghcr.io/immich-app/immich-machine-learning'),
+      c('x1', 'exporter', 'example/exporter', partOf('photos-immich-run-0a1b2c')),
+    ]);
+    await s.hide('r1');
+    expect(await s.cards()).toEqual({ immich: ['photos-immich-learning-1'] });
+  });
+
   it('that is stopped keeps it in the list for editors while a helper runs', async () => {
     const s = await setup([app(), worker()], { HOMEGANTRY_SHOW_STOPPED: 'false' });
     await s.hide('a1');
@@ -151,6 +168,76 @@ describe('hiding an app', () => {
     expect(await s.all()).toEqual({});
   });
 
+  it.each([['app'], ['helper']])(
+    'keeps its helper off another copy while the %s is recreated',
+    async (which) => {
+      const lab = ['anna', 'bert'].map((x) =>
+        c(x, `photos-${x}-1`, 'ghcr.io/immich-app/immich-server', { service: x }),
+      );
+      const learning = (id: string, name: string) =>
+        c(id, name, 'ghcr.io/immich-app/immich-machine-learning', { service: 'learning' });
+      const helper = learning('ml', 'photos-anna-learning-1');
+      const s = await setup([...lab, helper]);
+      await s.hide('anna');
+      const other = { 'photos-bert-1': [] };
+      expect(await s.cards()).toEqual(other);
+      const temporary = '0a1b2c3d4e5f_photos-anna-';
+      const extra =
+        which === 'app'
+          ? c('new', `${temporary}1`, 'ghcr.io/immich-app/immich-server', { service: 'anna' })
+          : learning('new', `${temporary}learning-1`);
+      const old = which === 'app' ? 'anna' : 'ml';
+      s.fake.state.containers = [extra, ...lab, helper];
+      await s.fullScan();
+      expect(await s.cards()).toEqual(other);
+      s.fake.state.containers = [extra, ...lab, helper].filter((x) => x.Id !== old);
+      await s.fullScan();
+      expect(await s.cards()).toEqual(other);
+    },
+  );
+
+  it.each([[['w1', 'w2']], [['w2', 'w1']]])(
+    'judges each copy of a helper by its own setting (%j)',
+    async (order) => {
+      const copies = order.map((id) =>
+        worker({
+          id,
+          name: `media-worker-${id}`,
+          service: 'worker',
+          labels: { 'com.docker.compose.container-number': id.slice(1) },
+        }),
+      );
+      const s = await setup([app(), ...copies]);
+      await s.api.put('/api/services/w1/override').send({ partOf: 'none' }).expect(200);
+      await s.hide('a1');
+      expect(await s.cards()).toEqual({ 'media-worker-w1': [] });
+      s.fake.state.containers = [
+        app({ id: 'a2', name: '0a1b2c3d4e5f_jellyfin', service: 'jellyfin' }),
+        app(),
+        ...copies,
+      ];
+      await s.fullScan();
+      expect(await s.cards()).toEqual({ 'media-worker-w1': [] });
+    },
+  );
+
+  it('hides its helper when it names a service with several containers itself', async () => {
+    const copies = ['1', '2'].map((n) =>
+      c(`d${n}`, `store-db-${n}`, 'example/store', { project: 'store', service: 'db' }),
+    );
+    const s = await setup([...copies, app(partOf('db')), worker()]);
+    await s.hide('a1');
+    expect(await s.cards()).toEqual({ 'store-db-1': [], 'store-db-2': [] });
+  });
+
+  it('leaves a container with a card of its own alone', async () => {
+    const portal = c('p1', 'portal', 'example/portal', { project: 'other' });
+    const s = await setup([portal, app(partOf('portal')), worker()]);
+    expect(await s.cards()).toEqual({ portal: ['jellyfin'], 'media-worker': [] });
+    await s.hide('p1');
+    expect(await s.cards()).toEqual({ 'media-worker': [] });
+  });
+
   it('keeps its helper hidden while the app is recreated', async () => {
     const s = await setup([app(), worker()]);
     await s.hide('a1');
@@ -163,6 +250,104 @@ describe('hiding an app', () => {
     expect(await s.cards()).toEqual({});
   });
 });
+
+it('hiding an app hides that app with its helpers and nothing else (random labs)', async () => {
+  let seed = 7;
+  const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+  const images = [
+    'jellyfin/jellyfin',
+    'ghcr.io/immich-app/immich-server',
+    'ghcr.io/immich-app/immich-machine-learning',
+    'linuxserver/sonarr',
+    'postgres:16',
+    'example/worker',
+    'example/tool',
+  ];
+  const s = await setup([app()]);
+  const scan = async (list: ReturnType<typeof container>[]) => {
+    s.fake.state.containers = list;
+    await s.fullScan();
+    return s.cards();
+  };
+  /** Every name on the dashboard, as a card or on one. */
+  const seen = (cards: Record<string, string[]>) =>
+    Object.entries(cards)
+      .flatMap(([name, helpers]) => [name, ...helpers])
+      .sort();
+  for (let lab = 0; lab < 100; lab++) {
+    const size = 3 + random(6);
+    const names = Array.from(
+      { length: size },
+      (_, i) =>
+        `${['one', 'two'][random(2)]}-${['db', 'worker', 'web', 'learning'][random(4)]}-${i}`,
+    );
+    const make = (
+      i: number,
+      more: Record<string, string> = {},
+      name = names[i]!,
+      id = `l${lab}c${i}`,
+    ) =>
+      container({
+        id,
+        name,
+        image: specs[i]!.image,
+        project: specs[i]!.project,
+        service: `s${lab}-${i}`,
+        labels: { ...specs[i]!.labels, ...more },
+      });
+    const specs = names.map(() => ({
+      image: images[random(images.length)]!,
+      project: ['north', 'south'][random(2)]!,
+      labels: (random(4) === 0
+        ? { 'homegantry.partof': random(5) === 0 ? 'none' : names[random(size)]! }
+        : {}) as Record<string, string>,
+    }));
+    // The dashboard folds two links deep; longer chains have a test of their own.
+    for (const spec of specs) {
+      const named = specs[names.indexOf(spec.labels['homegantry.partof'] ?? '')];
+      if (named?.labels['homegantry.partof']) spec.labels = {};
+    }
+    const all = names.map((_, i) => make(i));
+    const before = await scan(all);
+    const shown = Object.keys(before);
+    if (shown.length === 0) continue;
+    const target = shown[random(shown.length)]!;
+    const at = names.indexOf(target);
+    const family = [target, ...before[target]!];
+    // These are hidden by default when they are nobody's helper.
+    const others = seen(before).filter(
+      (x) => !family.includes(x) && !/postgres|learning/.test(specs[names.indexOf(x)]!.image),
+    );
+    const about = JSON.stringify({ target, names, specs });
+
+    const check = (cards: Record<string, string[]>, how: string) => {
+      const now = seen(cards);
+      expect(
+        now.filter((x) => family.includes(x)),
+        `${how} shows ${about}`,
+      ).toEqual([]);
+      expect(
+        others.filter((x) => !now.includes(x)),
+        `${how} loses ${about}`,
+      ).toEqual([]);
+    };
+
+    // By a label.
+    const labelled = all.map((x, i) => (i === at ? make(i, { 'homegantry.hidden': 'true' }) : x));
+    check(await scan(labelled), 'label');
+
+    // By an edit, and while the app or one of its helpers is recreated.
+    await scan(all);
+    await s.hide(`l${lab}c${at}`);
+    check(await s.cards(), 'edit');
+    expect((await s.all())[target], `editor ${about}`).toEqual(before[target]);
+    for (const name of [target, ...before[target]!]) {
+      const i = names.indexOf(name);
+      const extra = make(i, {}, `0a1b2c3d4e5f_${name}`, `l${lab}new`);
+      check(await scan([extra, ...all]), `recreate ${name}`);
+    }
+  }
+}, 60_000);
 
 describe('a helper of a helper', () => {
   const exporter = c('x1', 'exporter', 'example/exporter', partOf('db'));

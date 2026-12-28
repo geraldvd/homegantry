@@ -359,7 +359,8 @@ Short records of choices that shape the project. Newest at the bottom. Format: d
 - 2026-12-28 — The helpers of a hidden app are hidden with it. What belongs to the app is judged as if nothing were
   hidden; the folding of all other containers stays as it was. — Folding once with hidden apps counted would move helpers
   to other apps of the same kind. All containers of a Compose service count as one app, hidden when all of them are; one
-  started with `docker compose run` does not count. The way out for one helper is "Always its own card".
+  started with `docker compose run` does not count. What goes with a hidden app is decided first, the rest is folded
+  without it. The way out for one helper is "Always its own card".
 - 2026-12-28 — `GET /api/stacks` answers by rights at one address, uncached, and refuses a wrong token. — Scripts and the
   settings of editors keep working; an extra parameter would have broken them.
 - 2026-12-28 — The type Traefik reports beats a built-in name when that type keeps nobody out. An address list that holds

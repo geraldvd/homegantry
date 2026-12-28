@@ -152,6 +152,24 @@ describe('the live updates about stacks', () => {
     sse.close();
   });
 
+  it('say nothing about a hidden stack after a card went and came back', async () => {
+    const s = await setup([
+      lab()[0]!,
+      lab()[3]!,
+      container({ id: 'c5', name: 'radio', image: 'example/radio', project: 'music' }),
+    ]);
+    s.stacksStore.set({ backstage: { visible: false } });
+    const sse = await openSse(s.app);
+    await sse.waitFor(1);
+    await s.api.put('/api/services/c5/override').send({ hidden: true }).expect(200);
+    await s.api.put('/api/services/c5/override').send({ hidden: false }).expect(200);
+    await sse.waitFor(3);
+    await s.api.patch('/api/stacks/backstage').send({ displayName: 'Quiet corner' }).expect(200);
+    await settle();
+    expect(sse.events.map((e) => e.type).slice(1)).toEqual(['service_removed', 'service_updated']);
+    sse.close();
+  });
+
   it('give the new name of a stack that had no card for a while', async () => {
     const s = await setup([lab()[0]!, lab()[3]!]);
     const sse = await openSse(s.app);

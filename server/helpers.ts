@@ -199,7 +199,7 @@ function findLinks(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
     const candidates = items.filter(
       (c) => c !== item && kbId(c) === app && isApp(c) && !c.hiddenByUser,
     );
-    const target = pickApp(item, nearby(candidates, item)) ?? pickApp(item, candidates);
+    const target = pickApp(item, candidates);
     if (target) appOf.set(item, target);
   }
 
@@ -232,10 +232,14 @@ function serviceKey({ input }: FoldItem): string {
 const ranOnce = ({ input }: FoldItem) =>
   parseYesNo(input.labels['com.docker.compose.oneoff'] ?? '') === true;
 
+/** While Compose recreates a container, one of the two has its short id in front of the name. */
+const plainName = (name: string) => name.replace(/^[0-9a-f]{12}_/, '');
+
 /**
  * For every container that belongs to a hidden one, directly or through others: that hidden one.
  * The links are those that apply when nothing is hidden, so hiding an app does not change what
- * belongs to it.
+ * belongs to it. They are looked for twice: per container, and with all containers of a Compose
+ * service as one, because a second copy of an app would hide which app is meant.
  */
 function hiddenOwners(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
   const isHidden = (i: FoldItem) => i.hiddenByUser || i.leftOut === true;
@@ -247,34 +251,84 @@ function hiddenOwners(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
     const key = serviceKey(item);
     services.set(key, [...(services.get(key) ?? []), item]);
   }
-  /** One entry per service, hidden when all its containers are (what ran once does not count). */
-  const entries = new Map<FoldItem, { all: FoldItem[]; owner?: FoldItem }>();
+  /** Per service the hidden container its helpers go to, when all its containers are hidden. */
+  const ownerOf = new Map<FoldItem, FoldItem>();
+  const merged = new Map<FoldItem, FoldItem[]>();
   for (const all of services.values()) {
+    // What ran once does not count, unless there is nothing else.
     const regular = all.filter((i) => !ranOnce(i));
     const counted = regular.length > 0 ? regular : all;
+    const shown = (i: FoldItem) => ({ ...asShown(i), otherNames: all.map((x) => x.input.name) });
     const entry = {
-      ...counted[0]!,
-      hiddenByUser: false,
+      ...counted.map(shown).reduce((a, b) => (b.input.name.length < a.input.name.length ? b : a)),
       leftOut: counted.every((i) => i.leftOut),
-      otherNames: all.map((i) => i.input.name),
     };
-    const owner = counted.find((i) => i.hiddenByUser && !i.leftOut) ?? counted[0];
-    entries.set(entry, { all, ...(counted.every(isHidden) ? { owner } : {}) });
+    merged.set(entry, all);
+    if (!counted.every(isHidden)) continue;
+    const owner = counted.find((i) => i.hiddenByUser && !i.leftOut) ?? counted[0]!;
+    for (const item of [entry, ...all]) ownerOf.set(item, owner);
   }
 
-  const links = findLinks([...entries.keys()]);
-  for (const [entry, { all }] of entries) {
-    const seen = new Set([entry]);
-    for (let at = links.get(entry); at && !seen.has(at); at = links.get(at)) {
-      const { owner } = entries.get(at)!;
-      if (owner) {
-        for (const item of all) owners.set(item, owner);
-        break;
+  const single = new Map(items.map((i) => [asShown(i), i]));
+  const singleLinks = findLinks([...single.keys()]);
+  for (const [entry, item] of single) {
+    const owner = follow(entry, singleLinks, (at, from) => {
+      const target = single.get(at)!;
+      // Hidden on its own, next to one that is not: only when it is named.
+      return (
+        ownerOf.get(target) ?? (isHidden(target) && isNamed(from, target) ? target : undefined)
+      );
+    });
+    if (owner) owners.set(item, owner);
+  }
+
+  const entries = [...merged.keys()];
+  const links = findLinks(entries);
+  for (const [entry, all] of merged) {
+    // Copies can have settings of their own.
+    for (const explicit of new Set(all.map((i) => i.explicit))) {
+      const own = explicit === entry.explicit ? entry : { ...entry, explicit };
+      const ownLinks =
+        own === entry ? links : findLinks(entries.map((e) => (e === entry ? own : e)));
+      const owner = follow(own, ownLinks, (at) => ownerOf.get(at));
+      if (!owner) continue;
+      for (const item of all) {
+        if (item.explicit === explicit && !owners.has(item)) owners.set(item, owner);
       }
-      seen.add(at);
     }
   }
   return owners;
+}
+
+/** A copy as it is when nobody hides it. */
+function asShown(item: FoldItem): FoldItem {
+  const { input } = item;
+  return {
+    ...item,
+    hiddenByUser: false,
+    input: { ...input, name: plainName(input.name) },
+    otherNames: [input.name],
+  };
+}
+
+const isNamed = (helper: FoldItem, target: FoldItem) => helper.explicit === target.input.name;
+
+/** Follow the links from `start` until one leads to a hidden container. */
+function follow(
+  start: FoldItem,
+  links: ReadonlyMap<FoldItem, FoldItem>,
+  hiddenAt: (at: FoldItem, from: FoldItem) => FoldItem | undefined,
+): FoldItem | undefined {
+  const seen = new Set<FoldItem>();
+  for (let from = start; !seen.has(from);) {
+    seen.add(from);
+    const at = links.get(from);
+    if (!at || seen.has(at)) return undefined;
+    const owner = hiddenAt(at, from);
+    if (owner) return owner;
+    from = at;
+  }
+  return undefined;
 }
 
 /**
@@ -287,8 +341,14 @@ export function foldHelpers(all: readonly FoldItem[]): {
   folded: Map<string, string>;
   gone: string[];
 } {
+  // The helpers of a hidden app go with it: on its card, or off the dashboard when a label leaves
+  // the app out. First as the editor saw it, then with the containers that a label leaves out.
   const items = all.filter((i) => !i.leftOut);
-  const appOf = findLinks(items);
+  const owners = new Map([...hiddenOwners(all), ...hiddenOwners(items)]);
+  for (const item of owners.keys()) if (item.hiddenByUser || item.leftOut) owners.delete(item);
+
+  // The others are folded as if those were not there.
+  const appOf = findLinks(items.filter((i) => !owners.has(i)));
 
   // Helpers never nest: attaching to a helper means attaching to its app (one level), and a
   // container that has helpers itself is not folded.
@@ -301,21 +361,10 @@ export function foldHelpers(all: readonly FoldItem[]): {
     if (appOf.has(app)) appOf.delete(helper);
   }
 
-  // The helpers of a hidden app go with it: on its card, or off the dashboard when a label leaves
-  // the app out. First as the editor saw it, then with the containers that a label leaves out.
   const gone = new Set<FoldItem>();
-  const owners = new Map([...hiddenOwners(all), ...hiddenOwners(items)]);
   for (const [item, owner] of owners) {
-    if (item.hiddenByUser || item.leftOut) continue;
-    appOf.delete(item);
     if (owner.leftOut) gone.add(item);
     else appOf.set(item, owner);
-  }
-  for (const [helper, app] of [...appOf]) {
-    if (gone.has(app)) {
-      appOf.delete(helper);
-      gone.add(helper);
-    } else if (appOf.has(app)) appOf.set(helper, appOf.get(app)!);
   }
 
   const helpersOf = new Map<FoldItem, FoldItem[]>();

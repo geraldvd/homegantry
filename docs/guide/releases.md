@@ -74,7 +74,8 @@ them to the name of the service. It can only do that for containers that still h
   `HOMEGANTRY_HOMEPAGE_COMPAT`, `HOMEGANTRY_EXCLUDE_SELF`, `HOMEGANTRY_COMPOSE_ONLY`, `HOMEGANTRY_HEALTHCHECK` and
   `HOMEGANTRY_HEALTHCHECK_INSECURE_TLS`. With a value it does not know, HomeGantry does not start; the log names it.
 - The helpers of a hidden app no longer have a card of their own. If you want to keep one, show the app for a moment (start
-  it first when it is stopped, and show its stack), open the edit dialog, **Detach** the helper, and hide the app again.
+  it first when it is stopped, and show its stack), open the edit dialog, **Detach** the helper, and hide the app again. A
+  database or cache is then listed under **Hidden services** in the settings; show it there.
 - When a label hides the app, its helpers are gone for editors too; the log names them. In a project where the hidden
   container is the only app HomeGantry knows, a worker of another app can be among them. To keep one, give it the label
   `homegantry.partof: 'none'`. If you attached it to the app in the dashboard, that edit wins: take the label off the app
@@ -85,7 +86,7 @@ them to the name of the service. It can only do that for containers that still h
   itself has not changed. If the badge is wrong, set it with `HOMEGANTRY_EXPOSURE_MAP`.
 - `GET /api/stacks` without an editor login gives only the stacks that visitors see. A script that needs all of them has
   to send the admin token; with `HOMEGANTRY_READONLY=true` or without a login nobody gets the others. A request with a
-  wrong token is refused.
+  wrong token is refused when an admin token is set up.
 - Reload dashboards that are still open in a browser. In an old page a stack you hide disappears from the settings.
 - Containers with the label `homegantry.hidden` are no longer on the dashboard. The same goes for `homegantry.exclude`
   with a value other than `true`, except `false`, `no`, `off` or `0`.

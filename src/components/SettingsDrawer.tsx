@@ -43,13 +43,15 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
     setLocal(settings);
   }, [settings]);
 
-  // Only the last of several answers counts.
-  const lastRead = useRef(0);
+  // An older answer never replaces a newer one.
+  const reads = useRef({ started: 0, shown: 0 });
   const readStacks = useCallback(async () => {
-    const read = ++lastRead.current;
+    const read = ++reads.current.started;
     try {
       const all = await getStacks();
-      if (read === lastRead.current) setStacks(all);
+      if (read < reads.current.shown) return;
+      reads.current.shown = read;
+      setStacks(all);
     } catch {
       // keep what is shown
     }

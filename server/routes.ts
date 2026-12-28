@@ -346,6 +346,10 @@ router.get('/api/events', (_req: Request, res: Response) => {
     if (isVisible(svc)) {
       const card = visitorCard(svc);
       if (svc.stack && !Object.hasOwn(stacks, svc.stack)) sendStacks(visitorStacks(allStacks()));
+      // Back again: no news for the next edit of a stack.
+      else if (svc.stack && !Object.hasOwn(current, svc.stack)) {
+        current = visitorStacks(allStacks());
+      }
       shown.set(svc.id, helperIds(card));
       send({ type: 'service_updated', data: publicService(withHealth(card)) });
     } else if (shown.delete(svc.id)) {
