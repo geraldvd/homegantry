@@ -11,11 +11,13 @@
  *    infrastructure (databases, caches) or have a helper name (`HELPER_NAMES`) attach to it. With
  *    zero or several apps nothing is folded.
  *
- * A container hidden by an override is never folded, and helpers never nest.
+ * A container hidden by an override is never folded, and helpers never nest. The helpers of a
+ * hidden app are hidden with it (`hiddenOwner`).
  */
 import { findPartOfByImage } from './knowledge-base.js';
 import type { MatchInput } from './matcher.js';
 import type { HelperSummary, KnownService, Service } from './types.js';
+import { parseYesNo } from './yes-no.js';
 
 /**
  * Compose service / container names of helpers: the name itself (`db`), or a name ending in
@@ -63,6 +65,10 @@ export interface FoldItem {
   explicit?: string;
   /** Hidden by an override: never folded. */
   hiddenByUser: boolean;
+  /** Left out by a label: it gets no card, but its helpers go with it. */
+  leftOut?: boolean;
+  /** When it stands for several containers of one Compose service: the names of all. */
+  otherNames?: string[];
 }
 
 function kbId(item: FoldItem): string | undefined {
@@ -119,6 +125,14 @@ function pickApp(helper: FoldItem, candidates: FoldItem[]): FoldItem | undefined
   return best > 0 && top.length === 1 ? top[0]!.c : undefined;
 }
 
+const sameProjectAs = (a: FoldItem) => (b: FoldItem) =>
+  a.input.compose_project === b.input.compose_project;
+
+/** Without what a label leaves out in another project: a visible app comes first. */
+function nearby(items: readonly FoldItem[], helper: FoldItem): FoldItem[] {
+  return items.filter((i) => !i.leftOut || sameProjectAs(helper)(i));
+}
+
 /** The container a `partOf` value names: a container name, else a Compose service. */
 function findTarget(
   items: readonly FoldItem[],
@@ -126,12 +140,10 @@ function findTarget(
   value: string,
 ): FoldItem | undefined {
   const others = items.filter((i) => i !== helper);
-  const byName = others.find((i) => i.input.name === value);
+  const byName = others.find((i) => i.input.name === value || i.otherNames?.includes(value));
   if (byName) return byName;
   const byService = others.filter((i) => i.input.compose_service === value);
-  const sameProject = byService.filter(
-    (i) => i.input.compose_project === helper.input.compose_project,
-  );
+  const sameProject = byService.filter(sameProjectAs(helper));
   if (sameProject.length === 1) return sameProject[0];
   return byService.length === 1 ? byService[0] : undefined;
 }
@@ -153,18 +165,16 @@ function summary(item: FoldItem): HelperSummary {
     icon: service.icon,
     containerName: input.name,
     status: helperStatus(input),
+    ...(service.stack ? { stack: service.stack } : {}),
     ...(service.url !== '#' ? { url: service.url } : {}),
+    ...(service.exposure
+      ? { exposure: service.exposure, exposureSource: service.exposureSource }
+      : {}),
   };
 }
 
-/**
- * Decide which containers are helpers of which app. Returns the cards (apps carry `helpers`)
- * and, for every folded container, the id of the card it was folded into.
- */
-export function foldHelpers(items: readonly FoldItem[]): {
-  cards: Service[];
-  folded: Map<string, string>;
-} {
+/** Which container belongs to which, by the rules above; not yet flattened. */
+function findLinks(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
   const appOf = new Map<FoldItem, FoldItem>();
   const decided = new Set<FoldItem>();
   const eligible = (i: FoldItem) => !i.hiddenByUser && i.explicit !== 'none';
@@ -174,7 +184,9 @@ export function foldHelpers(items: readonly FoldItem[]): {
     if (!item.explicit) continue;
     decided.add(item);
     if (item.explicit === 'none' || item.hiddenByUser) continue;
-    const target = findTarget(items, item, item.explicit);
+    const target =
+      findTarget(nearby(items, item), item, item.explicit) ??
+      findTarget(items, item, item.explicit);
     if (target && !target.hiddenByUser) appOf.set(item, target);
   }
 
@@ -207,6 +219,136 @@ export function foldHelpers(items: readonly FoldItem[]): {
       appOf.set(m, apps[0]!);
     }
   }
+  return appOf;
+}
+
+/** The same for all containers of a Compose service: copies, and old and new while recreating. */
+function serviceKey({ input }: FoldItem): string {
+  const { compose_project: project, compose_service: service } = input;
+  return project && service ? JSON.stringify([project, service]) : input.id;
+}
+
+/** Started with `docker compose run`, next to the service itself. */
+const ranOnce = ({ input }: FoldItem) =>
+  parseYesNo(input.labels['com.docker.compose.oneoff'] ?? '') === true;
+
+/** While Compose recreates a container, one of the two has its short id in front of the name. */
+const plainName = (name: string) => name.replace(/^[0-9a-f]{12}_/, '');
+
+/**
+ * For every container that belongs to a hidden one, directly or through others: that hidden one.
+ * The links are those that apply when nothing is hidden, so hiding an app does not change what
+ * belongs to it. They are looked for twice: per container, and with all containers of a Compose
+ * service as one, because a second copy of an app would hide which app is meant.
+ */
+function hiddenOwners(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
+  const isHidden = (i: FoldItem) => i.hiddenByUser || i.leftOut === true;
+  const owners = new Map<FoldItem, FoldItem>();
+  if (!items.some(isHidden)) return owners;
+
+  const services = new Map<string, FoldItem[]>();
+  for (const item of items) {
+    const key = serviceKey(item);
+    services.set(key, [...(services.get(key) ?? []), item]);
+  }
+  /** Per service the hidden container its helpers go to, when all its containers are hidden. */
+  const ownerOf = new Map<FoldItem, FoldItem>();
+  const merged = new Map<FoldItem, FoldItem[]>();
+  for (const all of services.values()) {
+    // What ran once does not count, unless there is nothing else.
+    const regular = all.filter((i) => !ranOnce(i));
+    const counted = regular.length > 0 ? regular : all;
+    const shown = (i: FoldItem) => ({ ...asShown(i), otherNames: all.map((x) => x.input.name) });
+    const entry = {
+      ...counted.map(shown).reduce((a, b) => (b.input.name.length < a.input.name.length ? b : a)),
+      leftOut: counted.every((i) => i.leftOut),
+    };
+    merged.set(entry, all);
+    if (!counted.every(isHidden)) continue;
+    const owner = counted.find((i) => i.hiddenByUser && !i.leftOut) ?? counted[0]!;
+    for (const item of [entry, ...all]) ownerOf.set(item, owner);
+  }
+
+  const single = new Map(items.map((i) => [asShown(i), i]));
+  const singleLinks = findLinks([...single.keys()]);
+  for (const [entry, item] of single) {
+    const owner = follow(entry, singleLinks, (at, from) => {
+      const target = single.get(at)!;
+      // Hidden on its own, next to one that is not: only when it is named.
+      return (
+        ownerOf.get(target) ?? (isHidden(target) && isNamed(from, target) ? target : undefined)
+      );
+    });
+    if (owner) owners.set(item, owner);
+  }
+
+  const entries = [...merged.keys()];
+  const links = findLinks(entries);
+  for (const [entry, all] of merged) {
+    // Copies can have settings of their own.
+    for (const explicit of new Set(all.map((i) => i.explicit))) {
+      const own = explicit === entry.explicit ? entry : { ...entry, explicit };
+      const ownLinks =
+        own === entry ? links : findLinks(entries.map((e) => (e === entry ? own : e)));
+      const owner = follow(own, ownLinks, (at) => ownerOf.get(at));
+      if (!owner) continue;
+      for (const item of all) {
+        if (item.explicit === explicit && !owners.has(item)) owners.set(item, owner);
+      }
+    }
+  }
+  return owners;
+}
+
+/** A copy as it is when nobody hides it. */
+function asShown(item: FoldItem): FoldItem {
+  const { input } = item;
+  return {
+    ...item,
+    hiddenByUser: false,
+    input: { ...input, name: plainName(input.name) },
+    otherNames: [input.name],
+  };
+}
+
+const isNamed = (helper: FoldItem, target: FoldItem) => helper.explicit === target.input.name;
+
+/** Follow the links from `start` until one leads to a hidden container. */
+function follow(
+  start: FoldItem,
+  links: ReadonlyMap<FoldItem, FoldItem>,
+  hiddenAt: (at: FoldItem, from: FoldItem) => FoldItem | undefined,
+): FoldItem | undefined {
+  const seen = new Set<FoldItem>();
+  for (let from = start; !seen.has(from);) {
+    seen.add(from);
+    const at = links.get(from);
+    if (!at || seen.has(at)) return undefined;
+    const owner = hiddenAt(at, from);
+    if (owner) return owner;
+    from = at;
+  }
+  return undefined;
+}
+
+/**
+ * Decide which containers are helpers of which app. Returns the cards (apps carry `helpers`), for
+ * every folded container the id of the card it was folded into, and the names of the helpers that
+ * are gone with an app a label leaves out.
+ */
+export function foldHelpers(all: readonly FoldItem[]): {
+  cards: Service[];
+  folded: Map<string, string>;
+  gone: string[];
+} {
+  // The helpers of a hidden app go with it: on its card, or off the dashboard when a label leaves
+  // the app out. First as the editor saw it, then with the containers that a label leaves out.
+  const items = all.filter((i) => !i.leftOut);
+  const owners = new Map([...hiddenOwners(all), ...hiddenOwners(items)]);
+  for (const item of owners.keys()) if (item.hiddenByUser || item.leftOut) owners.delete(item);
+
+  // The others are folded as if those were not there.
+  const appOf = findLinks(items.filter((i) => !owners.has(i)));
 
   // Helpers never nest: attaching to a helper means attaching to its app (one level), and a
   // container that has helpers itself is not folded.
@@ -219,12 +361,19 @@ export function foldHelpers(items: readonly FoldItem[]): {
     if (appOf.has(app)) appOf.delete(helper);
   }
 
+  const gone = new Set<FoldItem>();
+  for (const [item, owner] of owners) {
+    if (owner.leftOut) gone.add(item);
+    else appOf.set(item, owner);
+  }
+
   const helpersOf = new Map<FoldItem, FoldItem[]>();
   for (const [helper, app] of appOf) helpersOf.set(app, [...(helpersOf.get(app) ?? []), helper]);
 
   const cards: Service[] = [];
   const folded = new Map<string, string>();
   for (const item of items) {
+    if (gone.has(item)) continue;
     const app = appOf.get(item);
     if (app) {
       folded.set(item.service.id, app.service.id);
@@ -242,5 +391,5 @@ export function foldHelpers(items: readonly FoldItem[]): {
       );
     cards.push({ ...item.service, helpers: list });
   }
-  return { cards, folded };
+  return { cards, folded, gone: [...gone].map((i) => i.input.name).sort() };
 }

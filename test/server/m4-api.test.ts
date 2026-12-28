@@ -70,7 +70,7 @@ describe('#31 reset an override field with null', () => {
     s.dockerEvents.on('service_updated', (svc) => events.push(svc));
     await s.api.put('/api/services/id-jellyfin/override').send({ url: null }).expect(200);
 
-    expect(s.overridesStore.get()['id-jellyfin']).toEqual({ displayName: 'Movies' });
+    expect(s.overridesStore.get()['compose:media/jellyfin']).toEqual({ displayName: 'Movies' });
     expect(events).toEqual([
       expect.objectContaining({ id: 'id-jellyfin', url: 'https://jellyfin.example.com' }),
     ]);
@@ -210,7 +210,7 @@ describe('#32 health-check opt-out without labels', () => {
       .send({ healthcheck: false, displayName: 'Movies' })
       .expect(200);
     await s.api.put('/api/services/id-jellyfin/override').send({ healthcheck: true }).expect(200);
-    expect(s.overridesStore.get()['id-jellyfin']).toEqual({ displayName: 'Movies' });
+    expect(s.overridesStore.get()['compose:media/jellyfin']).toEqual({ displayName: 'Movies' });
 
     await s.api.put('/api/services/id-jellyfin/override').send({ healthcheck: false }).expect(200);
     await s.api.put('/api/services/id-jellyfin/override').send({ displayName: null }).expect(200);
@@ -224,7 +224,7 @@ describe('#32 health-check opt-out without labels', () => {
       labelled('c1', 'http://192.168.1.100:8080', { 'homegantry.healthcheck': 'false' }),
     ]);
     await s.api.put('/api/services/c1/override').send({ healthcheck: true }).expect(200);
-    expect(s.overridesStore.get()['c1']).toEqual({ healthcheck: true });
+    expect(Object.values(s.overridesStore.get())).toEqual([{ healthcheck: true }]);
   });
 
   it('does not store healthcheck: true on a manual service', async () => {

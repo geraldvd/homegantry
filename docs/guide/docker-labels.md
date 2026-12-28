@@ -13,7 +13,7 @@ labels:
   homegantry.url: 'https://plex.lan' # Clickable URL
   homegantry.category: 'Media' # Category grouping
   homegantry.description: 'Media server' # Short description
-  homegantry.exclude: 'true' # Hide from dashboard
+  homegantry.exclude: 'true' # Leave out of the dashboard
   homegantry.hidden: 'true' # Same as exclude
   homegantry.healthcheck: 'false' # No health check for this service
   homegantry.healthcheck.url: 'http://plex:32400/identity' # Check this URL instead
@@ -47,6 +47,12 @@ labels:
   homegantry.exclude: 'true'
   homegantry.hidden: 'true'
 ```
+
+The container is then not on the dashboard at all, for editors either: no card, no helper on another card, no health
+check. Any value counts, also an empty one, except `false`, `no`, `off` and `0`. `homegantry.hidden` always works;
+`homegantry.exclude` needs `HOMEGANTRY_EXCLUDE_SELF=true` (the default). An edit in the dashboard cannot bring the
+container back. Its helpers, such as its database or worker, are left out too, unless they have
+`homegantry.partof: 'none'`; the log names them. To hide a service and still see it in the settings, use **Hide** on its card.
 
 Infrastructure containers (Traefik, Docker socket proxies, etc.) are hidden by default. You can also toggle stack visibility in the Settings drawer.
 

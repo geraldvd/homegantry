@@ -1,0 +1,37 @@
+schema: spec-driven
+skillsScope: project
+
+# OpenSpec is installed in tools/openspec, not globally. From the root of the repo:
+#   npm ci --prefix tools/openspec      (once)
+#   OPENSPEC_TELEMETRY=0 tools/openspec/node_modules/.bin/openspec <command>
+# Check the specs: ... openspec validate --specs --strict
+# The skills in .claude/skills call plain "openspec": read that as the line above.
+
+context: |
+  HomeGantry is a public, self-hosted dashboard for homelabs. It builds itself from what runs: Docker, and Traefik if
+  configured. Principles: docs/MISSION.md. Choices and their reasons: docs/DECISIONS.md.
+  One container, one process, no database. Server: Node, Express, TypeScript, zod. Client: React, Vite, Tailwind.
+  Few runtime dependencies, on purpose. Edits, manual services, stacks and settings are four JSON files in the data directory.
+  It observes and never controls containers. It is read-only until the owner enables editing. There are no user accounts:
+  a visitor or an editor. The dashboard may be on the internet, so what leaves the server is an allow-list.
+  People run it with `latest` or a pinned minor version: files and environment variables of older versions must keep working.
+  The repo is public: no real hostnames, addresses or names, only example.com. A possible security hole is never written in
+  a spec, doc or commit message; see SECURITY.md.
+  Use OpenSpec for a change to behaviour in several places, or one that touches stored data, live updates between server
+  and browser, logins or access. There is no money in this app. Not for small fixes, new knowledge-base entries, looks or dependencies.
+  Only the core is specified: access and safety, discovery and matching, health and exposure, saved settings. Search, keyboard,
+  layout, the knowledge-base data and releases are not; no spec there does not mean no rule.
+  docs/spec-coverage.md says which test guards each requirement; docs/spec-doubts.md lists behaviour that is not decided.
+
+rules:
+  proposal:
+    - Under 300 words. Say what is out of scope.
+  specs:
+    - Plain English, short sentences. Describe what a visitor, an editor or the owner notices, not code.
+    - Every requirement also has a scenario for what goes wrong (refused, unreachable, damaged, unknown) where that can happen.
+    - Never write doubtful behaviour down as a rule. It goes in docs/spec-doubts.md until the owner decides.
+  design:
+    - Name the existing code that is reused. A new runtime dependency needs a reason in docs/DECISIONS.md.
+  tasks:
+    - Each task names the test that proves it, and updates docs/spec-coverage.md.
+    - Existing tests stay as they are and must pass.

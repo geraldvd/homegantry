@@ -14,17 +14,19 @@ import {
   namedByLabel,
   type MatchInput,
 } from './matcher.js';
+import { resolveOverride, syncOverrides } from './overrides.js';
 import { stripSecretLabels } from './sanitize.js';
-import { resolveOverride, settingsStore } from './storage.js';
+import { settingsStore } from './storage.js';
 import {
   isTraefikEnabled,
   refreshTraefik,
   routeForContainer,
-  standaloneRoute,
   standaloneRoutes,
   traefikAvailable,
 } from './traefik.js';
 import type { KbCoverage, Service } from './types.js';
+import { visitorCard } from './visibility.js';
+import { parseYesNo } from './yes-no.js';
 
 /** The subset of the Dockerode API that HomeGantry uses (read-only). */
 export type DockerClient = Pick<Dockerode, 'listContainers' | 'getEvents'>;
@@ -58,9 +60,14 @@ const matchInputCache = new Map<string, MatchInput>();
 
 // ---- helpers ----
 
+function containerName(info: Dockerode.ContainerInfo): string {
+  // A legacy link adds an alias like `/web/db` next to the own name `/db`.
+  const names = (info.Names ?? []).map((name) => name.replace(/^\//, ''));
+  return names.find((name) => !name.includes('/')) ?? names[0] ?? '';
+}
+
 function containerToMatchInput(info: Dockerode.ContainerInfo): MatchInput {
-  const names = info.Names ?? [];
-  const name = (names[0] ?? '').replace(/^\//, '');
+  const name = containerName(info);
   // Secret-looking labels never enter HomeGantry's state (they are not needed for matching).
   const labels = stripSecretLabels(info.Labels ?? {});
   const ports = (info.Ports ?? [])
@@ -101,6 +108,11 @@ function dockerStatus(status: string): Pick<MatchInput, 'dockerHealth' | 'exitCo
   };
 }
 
+/** A label that hides its container counts unless it says no: when in doubt, stay hidden. */
+function hidesContainer(value: string | undefined): boolean {
+  return value !== undefined && parseYesNo(value) !== false;
+}
+
 // ---- scanning ----
 
 /**
@@ -125,23 +137,32 @@ export async function fullScan(): Promise<void> {
     // All containers, also stopped ones: a stopped helper still shows on its app card (M7).
     // Stopped containers that are not folded are left out below unless they are shown.
     const containers = await docker.listContainers({ all: true });
+    // Before any filter: also a container that is left out keeps its edits.
+    syncOverrides(
+      containers.map((c) => ({
+        id: c.Id,
+        name: containerName(c),
+        labels: c.Labels ?? {},
+      })),
+    );
     const inputs: MatchInput[] = [];
+    const hidden: MatchInput[] = [];
 
     for (const info of containers) {
       const input = containerToMatchInput(info);
+      const labels = info.Labels ?? {};
       // Optionally exclude self (the homegantry container)
-      if (config.excludeSelf) {
-        const labels = info.Labels ?? {};
-        if (labels['homegantry.exclude'] === 'true') continue;
-        // Also check if image contains homegantry
-        if (info.Image?.includes('homegantry')) continue;
-      }
+      if (config.excludeSelf && info.Image?.includes('homegantry')) continue;
       // Compose-only filter: skip containers without compose project label
       if (config.composeOnly && !input.compose_project) continue;
-      inputs.push(input);
+      const byLabel =
+        hidesContainer(labels['homegantry.hidden']) ||
+        (config.excludeSelf && hidesContainer(labels['homegantry.exclude']));
+      (byLabel ? hidden : inputs).push(input);
     }
 
     scanned = inputs;
+    leftOut = hidden;
     matchInputCache.clear();
     for (const input of inputs) matchInputCache.set(input.id, input);
     connected = true;
@@ -154,8 +175,12 @@ export async function fullScan(): Promise<void> {
 
 /** Containers of the last scan, in Docker's order (after the self and Compose-only filters). */
 let scanned: MatchInput[] = [];
+/** Containers that a label leaves out: only used to leave out their helpers too. */
+let leftOut: MatchInput[] = [];
 /** Folded helper container id → id of the app card it is shown on. */
 let folded = new Map<string, string>();
+/** The last names that were logged as left out together with their app. */
+let loggedGone = '';
 
 function foldItem(input: MatchInput): FoldItem {
   const override = resolveOverride(input.id, input.name);
@@ -177,14 +202,25 @@ function rebuild(): void {
   const items = scanned.map(foldItem);
   const separate = settingsStore.get().showHelpersSeparately === true;
   const result = separate
-    ? { cards: items.map((i) => i.service), folded: new Map<string, string>() }
-    : foldHelpers(items);
+    ? { cards: items.map((i) => i.service), folded: new Map<string, string>(), gone: [] }
+    : foldHelpers([...items, ...leftOut.map((i) => ({ ...foldItem(i), leftOut: true }))]);
 
+  const gone = result.gone.join(', ');
+  if (gone && gone !== loggedGone) {
+    console.log(`[docker] not on the dashboard, a label hides the app they belong to: ${gone}`);
+  }
+  loggedGone = gone;
+
+  const hiddenByUser = new Set(items.filter((i) => i.hiddenByUser).map((i) => i.service.id));
   const prev = services;
   const next = new Map<string, Service>();
   for (const card of result.cards) {
     // A stopped container is only listed when stopped containers are shown (as before M7).
-    if (!config.showStopped && card.status !== 'running') continue;
+    // Editors keep a hidden one while a helper of it runs, or they could not find that helper.
+    const needed =
+      hiddenByUser.has(card.id) &&
+      card.helpers?.some((h) => h.status !== 'stopped' && h.status !== 'completed');
+    if (!config.showStopped && card.status !== 'running' && !needed) continue;
     next.set(card.id, card);
   }
   for (const route of standaloneRoutes()) {
@@ -198,7 +234,8 @@ function rebuild(): void {
   }
   for (const [id, svc] of next) {
     const old = prev.get(id);
-    if (!old || JSON.stringify(old) !== JSON.stringify(svc)) {
+    // As a visitor sees it: a change in a hidden stack gives no sign.
+    if (!old || JSON.stringify(visitorCard(old)) !== JSON.stringify(visitorCard(svc))) {
       dockerEvents.emit('service_updated', svc);
     }
   }
@@ -268,7 +305,7 @@ export function isConnected(): boolean {
  * folded helper the card it is shown on; `undefined` for an unknown id.
  */
 export function rematchService(id: string): Service | undefined {
-  if (!matchInputCache.has(id) && !standaloneRoute(id)) return undefined;
+  // Also for an unknown id: the edit can be for the container that replaced it.
   rebuild();
   return services.get(id) ?? services.get(folded.get(id) ?? '');
 }

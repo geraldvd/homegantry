@@ -99,8 +99,8 @@ from every other IP, so a client cannot simply send it itself. Make sure:
 
 ### Fully read-only
 
-`HOMEGANTRY_READONLY=true` disables editing completely, even with a valid token or header. Useful for a public
-"status wall" instance.
+`HOMEGANTRY_READONLY=true` (or `yes`, `on`, `1`) disables editing completely, even with a valid token or header. Useful
+for a public "status wall" instance. HomeGantry does not start with a value it does not know.
 
 ## No secrets in the API
 
@@ -112,7 +112,9 @@ are dropped as soon as containers are read, so they never enter HomeGantry's sta
 
 Service URLs and icons are re-checked on the way out, including values from labels and data stored by older versions:
 only `http(s)` is served, `user:pass@` is removed, and the UI renders anything else as a card without a link. Hidden
-services and services in hidden stacks are left out of every `/api/events` message.
+services and services in hidden stacks are left out of every `/api/events` message, also as a helper on another card.
+
+`GET /api/stacks` gives a visitor only the stacks of which they see a card, and an editor all of them.
 
 Hidden services are also left out of `GET /api/services`. Listing them with `GET /api/services?includeHidden=true`
 needs the same rights as editing (admin token or trusted auth header). Without them the request gets the same answer a
@@ -121,8 +123,10 @@ write would: `401` when editing is enabled but the request is not authorised, `4
 the dashboard shows and nothing more.
 
 [Helpers](/guide/using-the-dashboard#helpers) are part of their app's card, so a read-only visitor sees each helper's
-name, container name and status on that card. This includes infrastructure (databases, caches) that the dashboard
+name, container name, status, link and exposure on that card. This includes infrastructure (databases, caches) that the dashboard
 hides when it is not part of an app.
+
+Notices about damaged saved files (`GET /api/notices`) follow the same rule.
 
 The knowledge-base coverage report (`GET /api/kb/coverage`) follows the same rule. It returns counts and image
 repositories only: no tags, labels, environment or other container details.

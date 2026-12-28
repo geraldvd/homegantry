@@ -1,8 +1,9 @@
-import { useState, useEffect, useId, useRef } from 'react';
+import { useCallback, useState, useEffect, useId, useRef } from 'react';
 import { useSettings, useStacks } from '../context/ServiceContext';
-import { updateSettings, updateStack } from '../api/client';
+import { getStacks, updateSettings, updateStack } from '../api/client';
 import type { DashboardSettings, StackConfig } from '../types';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import HiddenServicesSection from './HiddenServicesSection';
 import KbCoverageSection from './KbCoverageSection';
 import ServiceIcon from './ServiceIcon';
 
@@ -30,7 +31,9 @@ export default function SettingsDrawer({ open, onClose }: Props) {
 
 function DrawerPanel({ onClose }: { onClose: () => void }) {
   const { settings, dispatch } = useSettings();
-  const { stacks } = useStacks();
+  const { stacks: shownStacks } = useStacks();
+  // All stacks: the live updates carry only those a visitor sees.
+  const [stacks, setStacks] = useState(shownStacks);
   const [local, setLocal] = useState<DashboardSettings>(settings);
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -39,6 +42,24 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     setLocal(settings);
   }, [settings]);
+
+  // An older answer never replaces a newer one.
+  const reads = useRef({ started: 0, shown: 0 });
+  const readStacks = useCallback(async () => {
+    const read = ++reads.current.started;
+    try {
+      const all = await getStacks();
+      if (read < reads.current.shown) return;
+      reads.current.shown = read;
+      setStacks(all);
+    } catch {
+      // keep what is shown
+    }
+  }, []);
+
+  useEffect(() => {
+    void readStacks();
+  }, [shownStacks, readStacks]);
 
   const save = async (patch: Partial<DashboardSettings>) => {
     const next = { ...local, ...patch };
@@ -55,6 +76,7 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
   const handleStackUpdate = async (name: string, patch: Partial<StackConfig>) => {
     try {
       await updateStack(name, patch);
+      await readStacks();
     } catch {
       // ignore
     }
@@ -162,6 +184,8 @@ function DrawerPanel({ onClose }: { onClose: () => void }) {
               value={local.groupBy}
               onChange={(groupBy) => void save({ groupBy })}
             />
+
+            <HiddenServicesSection />
 
             <KbCoverageSection open />
 

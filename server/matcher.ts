@@ -2,9 +2,10 @@ import { config } from './config.js';
 import { findByAlias, findByImage, findByRouteName } from './knowledge-base.js';
 import type { ContainerInfo, KnownService, Service, ServiceOverride } from './types.js';
 import { tcpCheckPort, webPort } from './ports.js';
-import { overridesStore, resolveOverride } from './storage.js';
+import { resolveOverride, resolveRouteOverride } from './overrides.js';
 import { parseRule } from './traefik-rule.js';
 import type { TraefikRoute } from './traefik.js';
+import { parseYesNo } from './yes-no.js';
 
 // ---- helpers ----
 
@@ -130,7 +131,7 @@ export function matchRoute(route: TraefikRoute): Service {
   }
 
   // By id only: the name fallback is for containers and could hit an unrelated one.
-  const override = overridesStore.get()[route.id];
+  const override = resolveRouteOverride(route.id);
   const hidden = override?.hidden ?? matched?.infrastructure ?? false;
 
   return {
@@ -180,7 +181,7 @@ export function explicitPartOf(
 
 /** True when the `homegantry.healthcheck=false` label turns the health check off. */
 export function labelDisablesHealthcheck(labels: Readonly<Record<string, string>>): boolean {
-  return labels['homegantry.healthcheck']?.trim().toLowerCase() === 'false';
+  return parseYesNo(labels['homegantry.healthcheck'] ?? '') === false;
 }
 
 /** Health checks are off by label (`homegantry.healthcheck=false`) unless an override says otherwise. */

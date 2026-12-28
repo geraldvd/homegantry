@@ -2,7 +2,8 @@
  * Optional discovery source: the Traefik API (read-only, GET only).
  *
  * Responses are reduced field by field to what the dashboard needs. Middleware configuration
- * (basic-auth users, forward-auth addresses, IP ranges) and backend server URLs are never kept.
+ * (basic-auth users, forward-auth addresses, IP ranges) and backend server URLs are never kept;
+ * of an address list only whether it lets everybody in.
  * Credentials stay in this module and are only ever sent to the configured API origin.
  */
 import { config } from './config.js';
@@ -14,6 +15,7 @@ import {
   resolveExposure,
   type MiddlewareInfo,
 } from './exposure.js';
+import { whoGetsIn } from './ip-ranges.js';
 import { parseRule } from './traefik-rule.js';
 import type { ExposureLevel } from './types.js';
 import { redactUrl, safeHttpUrl } from './urls.js';
@@ -58,6 +60,7 @@ const MAX_BODY_BYTES = 10 * 1024 * 1024;
 const MIN_REFRESH_MS = 2000;
 const MAX_ID_LENGTH = 128;
 const CONTAINER_PROVIDERS = new Set(['docker', 'swarm']);
+const ADDRESS_LISTS = new Set(['ipallowlist', 'ipwhitelist']);
 const HTTPS_ENTRYPOINT = /^(websecure|https)$/i;
 
 class TraefikApiError extends Error {}
@@ -107,9 +110,14 @@ function parseMiddleware(raw: unknown): MiddlewareInfo | undefined {
   const type = typeof raw.type === 'string' ? raw.type.toLowerCase() : '';
   const chain = isRecord(raw.chain) ? stringList(raw.chain.middlewares) : undefined;
   const scheme = isRecord(raw.redirectScheme) ? raw.redirectScheme.scheme : undefined;
+  const list = raw.ipAllowList ?? raw.ipWhiteList;
+  const getsIn = ADDRESS_LISTS.has(type)
+    ? whoGetsIn(isRecord(list) ? list.sourceRange : undefined)
+    : 'some';
   return {
     name: raw.name,
     type,
+    ...(getsIn !== 'some' ? { addresses: getsIn } : {}),
     ...(chain ? { chain } : {}),
     ...(typeof scheme === 'string' ? { redirectScheme: scheme.toLowerCase() } : {}),
   };
@@ -444,10 +452,6 @@ export function traefikAvailable(): boolean | null {
 
 export function standaloneRoutes(): readonly TraefikRoute[] {
   return routes.standalone;
-}
-
-export function standaloneRoute(id: string): TraefikRoute | undefined {
-  return routes.standalone.find((route) => route.id === id);
 }
 
 /** Traefik's default name for a container: `<service>-<project>`, or the container name. */

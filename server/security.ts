@@ -216,9 +216,27 @@ export function createSecurity(options: SecurityOptions = {}) {
     requireEditRights(req, res, next, 'read-only mode: hidden services are not listed');
   };
 
+  /**
+   * Mounted on `GET /api/stacks`: editors get all stacks, others only those on their dashboard. A
+   * wrong token is refused and counted, or the answer would tell which token is right.
+   */
+  const readStacks: RequestHandler = (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const guess = authMethods.token && /^Bearer\s/i.test(req.get('authorization') ?? '');
+    const auth = guess ? checkAuth(req, res) : authenticate(req);
+    if (!auth) return;
+    res.locals.canEdit = auth.canEdit;
+    next();
+  };
+
   /** Mounted on `GET /api/kb/coverage`: which images a lab runs is for editors only. */
   const guardCoverage: RequestHandler = (req, res, next) => {
     requireEditRights(req, res, next, 'read-only mode: the coverage report is not available');
+  };
+
+  /** Mounted on `GET /api/notices`: problems with saved files are for editors only. */
+  const guardNotices: RequestHandler = (req, res, next) => {
+    requireEditRights(req, res, next, 'read-only mode: notices are not available');
   };
 
   /** `GET /api/auth`: what the current request may do (the UI uses it to unlock editing). */
@@ -234,7 +252,14 @@ export function createSecurity(options: SecurityOptions = {}) {
     });
   };
 
-  return { guardMutations, guardHiddenServices, guardCoverage, authStatus };
+  return {
+    guardMutations,
+    guardHiddenServices,
+    readStacks,
+    guardCoverage,
+    guardNotices,
+    authStatus,
+  };
 }
 
 // ---- errors ----

@@ -5,3 +5,6 @@ data/*.json
 .git
 .claude
 docs/
+.agents
+openspec
+tools/openspec

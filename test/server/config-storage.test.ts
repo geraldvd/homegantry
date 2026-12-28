@@ -26,7 +26,7 @@ describe('config', () => {
       HOMEGANTRY_POLL_INTERVAL: 'not-a-number',
       HOMEGANTRY_SHOW_STOPPED: '1',
       HOMEGANTRY_HOMEPAGE_COMPAT: 'TRUE',
-      HOMEGANTRY_EXCLUDE_SELF: 'yes',
+      HOMEGANTRY_EXCLUDE_SELF: 'no',
       HOMEGANTRY_HOST: '192.168.1.100',
     });
     expect(config).toMatchObject({
@@ -37,6 +37,31 @@ describe('config', () => {
       excludeSelf: false,
       host: '192.168.1.100',
     });
+  });
+
+  const OPTIONS = {
+    HOMEGANTRY_DEMO: 'demo',
+    HOMEGANTRY_SHOW_STOPPED: 'showStopped',
+    HOMEGANTRY_HOMEPAGE_COMPAT: 'homepageCompat',
+    HOMEGANTRY_EXCLUDE_SELF: 'excludeSelf',
+    HOMEGANTRY_COMPOSE_ONLY: 'composeOnly',
+    HOMEGANTRY_READONLY: 'readonly',
+    HOMEGANTRY_HEALTHCHECK: 'healthcheck',
+    HOMEGANTRY_HEALTHCHECK_INSECURE_TLS: 'healthcheckInsecureTls',
+  } as const;
+
+  it.each(Object.entries(OPTIONS))('%s reads every way to write yes and no', async (key, field) => {
+    for (const value of ['true', 'yes', 'on', '1', 'YES', ' On ']) {
+      const s = await loadServer({ [key]: value });
+      expect(s.config[field], value).toBe(true);
+      expect(s.configErrors).toEqual([]);
+    }
+    for (const value of ['false', 'no', 'off', '0', 'No', '']) {
+      const s = await loadServer({ [key]: value });
+      expect(s.config[field], value).toBe(false);
+      expect(s.configErrors).toEqual([]);
+    }
+    expect((await loadServer({ [key]: 'ture' })).configErrors).toEqual([key]);
   });
 });
 

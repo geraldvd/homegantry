@@ -44,7 +44,7 @@ Docker event and every `HOMEGANTRY_POLL_INTERVAL` seconds (at most once per 2 se
 If the API sits behind authentication, set `HOMEGANTRY_TRAEFIK_API_USERNAME` and `HOMEGANTRY_TRAEFIK_API_PASSWORD`, or
 `HOMEGANTRY_TRAEFIK_API_TOKEN` for a bearer token. These are only sent to the configured API (redirects are refused)
 and never appear in logs or API responses. HomeGantry keeps none of the middleware settings it reads, such as
-basic-auth users, forward-auth addresses or IP ranges.
+basic-auth users, forward-auth addresses or IP ranges. Of an IP allow-list it only remembers whether it lets everybody in.
 
 If the API is absent, unreachable or returns errors, HomeGantry logs one line and carries on with Docker only. It picks
 Traefik up again as soon as the API answers.
@@ -86,25 +86,30 @@ An explicit `homegantry.url` or `homepage.href` label always wins. Without the A
 
 With the Traefik API enabled, each routed service gets a badge. Its tooltip names the middleware it is based on.
 
-| Badge       | Meaning                                                                    |
-| ----------- | -------------------------------------------------------------------------- |
-| **Public**  | No middleware that restricts access                                        |
-| **SSO**     | Behind a login (forward auth, basic auth, ...)                             |
-| **Private** | Only reachable from allowed networks, e.g. LAN or VPN (IP allow-list)      |
-| **Unknown** | A middleware HomeGantry cannot classify, and nothing that restricts access |
+| Badge       | Meaning                                                                         |
+| ----------- | ------------------------------------------------------------------------------- |
+| **Public**  | No middleware that restricts access, or an IP allow-list that lets everybody in |
+| **SSO**     | Behind a login (forward auth, basic auth, ...)                                  |
+| **Private** | Only reachable from allowed networks, e.g. LAN or VPN (IP allow-list)           |
+| **Unknown** | A middleware HomeGantry cannot classify, and nothing that restricts access      |
 
-Services without a Traefik router have no badge.
+Services without a Traefik router have no badge. A [helper](/guide/using-the-dashboard#helpers) with a router has its own
+badge in the list of helpers, and its app's card warns when the helper is less protected than the app.
 
 ::: warning A badge is a hint, not a security audit
 It reflects the Traefik configuration, not what is reachable from the internet. A published container port bypasses
-Traefik entirely, and an IP allow-list only means "private" if its ranges are private networks.
+Traefik entirely, and an IP allow-list only means "private" if its ranges are private networks. HomeGantry only
+recognises a list that lets the whole internet in. For a list with, say, the addresses of a public proxy service, set the
+level yourself with `HOMEGANTRY_EXPOSURE_MAP`.
 :::
 
 How the level is decided:
 
-1. Chains are expanded, including nested chains.
+1. Chains are expanded, including nested chains. A chain is judged by its members, not by its name;
+   without members it is `unknown`.
 2. Each middleware is classified by `HOMEGANTRY_EXPOSURE_MAP`, then by the default name patterns, then by its Traefik
-   type.
+   type. A default name pattern does not count when Traefik reports a type that keeps nobody out: `authentik-headers`
+   that only sets headers is not a login.
 3. The strictest result wins for a router: `private`, then `sso`, then `unknown`, then `public`.
 4. If a service has several routers, the **loosest** router sets the badge, including routers that cannot produce a link
    (`PathPrefix` only, `HostRegexp`, wildcards) and routers from another provider that target the same Traefik service
@@ -117,6 +122,9 @@ Default name patterns (case-insensitive):
 | `*forwardauth*`                  | `sso`     |
 | `*authentik*`, `*authelia*`      | `sso`     |
 | `*ipallowlist*`, `*ipwhitelist*` | `private` |
+
+An IP allow-list is `public` when its ranges together hold every public IPv4 address or every public IPv6 address, for
+example `0.0.0.0/0`, or `0.0.0.0/1` with `128.0.0.0/1`. Private and reserved addresses may be missing. When Traefik does not report its ranges it is `unknown`.
 
 Type fallback: `forwardAuth`, `basicAuth` and `digestAuth` count as `sso`; `ipAllowList` and `ipWhiteList` as
 `private`. Traefik's built-in middlewares that do not restrict access (`headers`, `compress`, `rateLimit`, ...) are

@@ -70,7 +70,7 @@ describe('service overrides', () => {
       .send({ displayName: 'Movies', category: 'Fun' })
       .expect(200, { ok: true });
     expect(s.overridesStore.get()).toEqual({
-      'id-jellyfin': { displayName: 'Movies', category: 'Fun' },
+      'compose:media/jellyfin': { displayName: 'Movies', category: 'Fun' },
     });
     expect(events).toEqual([
       expect.objectContaining({ id: 'id-jellyfin', name: 'Movies', category: 'Fun' }),
@@ -83,7 +83,10 @@ describe('service overrides', () => {
     const s = await setup();
     await s.api.put('/api/services/id-jellyfin/override').send({ displayName: 'Movies' });
     await s.api.put('/api/services/id-jellyfin/override').send({ icon: 'film' });
-    expect(s.overridesStore.get()['id-jellyfin']).toEqual({ displayName: 'Movies', icon: 'film' });
+    expect(s.overridesStore.get()['compose:media/jellyfin']).toEqual({
+      displayName: 'Movies',
+      icon: 'film',
+    });
   });
 
   it('PUT for an unknown id stores the override without emitting', async () => {
@@ -109,7 +112,7 @@ describe('service overrides', () => {
     const s = await setup();
     await s.api.put('/api/services/id-jellyfin/override').send({ displayName: 'Movies' });
     const file = JSON.parse(fs.readFileSync(path.join(s.dataDir, 'overrides.json'), 'utf-8'));
-    expect(file).toEqual({ 'id-jellyfin': { displayName: 'Movies' } });
+    expect(file).toEqual({ 'compose:media/jellyfin': { displayName: 'Movies' } });
   });
 });
 

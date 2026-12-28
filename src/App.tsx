@@ -6,6 +6,7 @@ import { IconSourceProvider } from './context/IconSourceContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import DemoBanner from './components/DemoBanner';
+import Notices from './components/Notices';
 import Dashboard, { useDashboardView } from './components/Dashboard';
 import AddServiceModal from './components/AddServiceModal';
 import EditServiceModal from './components/EditServiceModal';
@@ -111,6 +112,7 @@ function Shell() {
           onSettingsClick={() => setSettingsOpen(true)}
           onUnlockClick={() => setUnlockOpen(true)}
         />
+        <Notices />
         <Dashboard view={view} onEdit={setEditService} />
         <Footer onShortcutsClick={() => setShortcutsOpen(true)} />
       </div>
