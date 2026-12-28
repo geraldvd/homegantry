@@ -227,6 +227,17 @@ describe('a second rename and a name that is in use', () => {
         expect(names.sort()).toEqual(['Open', 'Secret']);
       });
 
+      it('a swap does not mix the edits of the two', async () => {
+        const s = await start([plain('a1', 'aaa'), plain('b1', 'bbb')]);
+        await s.put('a1', { displayName: 'Alpha' });
+        await s.put('b1', { icon: 'film' });
+        await s.now(listed(plain('a1', 'bbb'), plain('b1', 'aaa')));
+        expect(s.saved()).toEqual({
+          'container:aaa': { icon: 'film', containerId: hex('b1') },
+          'container:bbb': { displayName: 'Alpha', containerId: hex('a1') },
+        });
+      });
+
       it('a chain of renames keeps the hidden one hidden', async () => {
         const s = await start([plain('a1', 'one'), plain('b1', 'two')]);
         await s.put('a1', { displayName: 'First' });
@@ -243,6 +254,17 @@ describe('a second rename and a name that is in use', () => {
       });
     },
   );
+
+  it('a container that is listed without a name does not pass its edit on', async () => {
+    const nameless = (seed: string) => ({ ...plain(seed, 'x'), Names: [] });
+    const s = await start([plain('a1', 'app')]);
+    await s.put('a1', { hidden: true });
+    await s.now([nameless('a1')]);
+    expect(await s.shown()).toEqual([]);
+    await s.now([plain('a1', 'app'), nameless('b1')]);
+    expect(Object.keys(s.saved())).toEqual(['container:app']);
+    expect(await s.shown()).toHaveLength(1);
+  });
 
   it('goes by its own name, not by a link alias', async () => {
     const linked = { ...plain('a2', 'db'), Names: ['/web/db', '/db'] };
@@ -296,6 +318,16 @@ describe('a scaled service', () => {
     await s.now([compose('a2', 'app')]);
     await s.put('a1', { hidden: true }).expect(200);
     expect(await s.shown()).toEqual([]);
+  });
+
+  it('a click on an old page does not reach another container of the service', async () => {
+    const s = await start([compose('a1', 'web'), compose('a2', 'web', { number: 2 })]);
+    await s.put('a1', { hidden: true, displayName: 'One' }).expect(200);
+    await s.now([compose('a1', 'web')]);
+    await s.put('a2', { hidden: false, displayName: 'Two' }).expect(404);
+    await s.api.delete(`/api/services/${hex('a2')}/override`).expect(404);
+    expect(await s.shown()).toEqual([]);
+    expect(s.saved()['compose:lab/web']).toEqual({ hidden: true, displayName: 'One' });
   });
 
   it('each can have its own name', async () => {

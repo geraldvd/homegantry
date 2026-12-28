@@ -104,7 +104,8 @@ like a database without an app. **Show** brings its card back. Visitors never ge
 
 Of a scaled Compose service each container has its own card. When one is hidden, containers of that service with a
 higher number are hidden too, until you show them. So a hidden service stays hidden when you scale it up, and hiding
-the first of several hides the others as well.
+the first of several hides the others as well. When only one container is left, an edit counts for the whole service,
+whatever its number: show it, and the container that comes back beside it is visible too.
 
 Two containers with the same Compose project, service and number, such as a copy made by hand, share one edit: showing one
 shows both.

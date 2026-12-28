@@ -55,7 +55,7 @@ function toRef({ id, name, labels }: ContainerIdentity): Ref {
 
 /** The containers of the last scan, and every one seen since the start (a page can be outdated). */
 let present = new Map<string, Ref>();
-const seen = new Map<string, Ref>();
+const seen = new Map<string, Ref & { alone: boolean }>();
 
 function own(overrides: Overrides, key: string): ServiceOverride | undefined {
   return Object.hasOwn(overrides, key) ? overrides[key] : undefined;
@@ -136,11 +136,13 @@ function findRef(id: string): Ref | undefined {
   const now = present.get(id);
   if (now) return now;
   // A page from before a recreate: the container that took its place under the same name, if any.
+  // Another number only counts when both are the only container of the service.
   const before = seen.get(id);
   if (before) {
     const same = refs.filter((ref) => ref.base === before.base && ref.oneOff === before.oneOff);
     return (
-      same.find((ref) => keyOf(ref) === keyOf(before)) ?? (same.length === 1 ? same[0] : undefined)
+      same.find((ref) => keyOf(ref) === keyOf(before)) ??
+      (before.alone && same.length === 1 ? same[0] : undefined)
     );
   }
   if (standaloneRoutes().some((route) => route.id === id)) return undefined;
@@ -223,8 +225,11 @@ function saveMoved(overrides: Overrides): void {
  * memory and the next scan tries again.
  */
 export function syncOverrides(containers: readonly ContainerIdentity[]): void {
-  present = new Map(containers.map((c) => [c.id, toRef(c)]));
-  for (const [id, ref] of present) seen.set(id, ref);
+  // A container that is listed without a name keeps the name it had.
+  present = new Map(
+    containers.map((c) => [c.id, toRef({ ...c, name: c.name || (seen.get(c.id)?.name ?? '') })]),
+  );
+  for (const [id, ref] of present) seen.set(id, { ...ref, alone: isAlone(ref) });
 
   if (firstScan && present.size > 0) {
     firstScan = false;
@@ -288,12 +293,18 @@ function moveEntries(before: Overrides): { overrides: Overrides; old: boolean } 
  * container and then create a new one under the old name.
  */
 function followName(before: Overrides, overrides: Overrides, ref: Ref, key: string): boolean {
+  if (!ref.name) return false;
   let changed = false;
+  // The entry at the new name can still belong to a container that has another name now. Only what
+  // it hides counts here: two containers that swap names keep their own edits.
+  const there = own(before, key)?.containerId;
+  const othersEntry = there !== undefined && there !== ref.id && present.has(there);
   // Look in the entries from before this scan: several containers can change names at once.
   for (const [other, entry] of Object.entries(before)) {
     if (other === key || !other.startsWith('container:') || entry.containerId !== ref.id) continue;
     const { containerId: _, ...rest } = entry;
-    overrides[key] = merge(own(overrides, key), rest);
+    const taken = own(overrides, key);
+    overrides[key] = merge(othersEntry ? (taken?.hidden ? { hidden: true } : {}) : taken, rest);
     if (own(overrides, other)?.containerId === ref.id) overrides[other] = rest;
     changed = true;
   }
