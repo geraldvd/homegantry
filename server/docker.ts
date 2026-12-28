@@ -146,23 +146,23 @@ export async function fullScan(): Promise<void> {
       })),
     );
     const inputs: MatchInput[] = [];
+    const hidden: MatchInput[] = [];
 
     for (const info of containers) {
       const input = containerToMatchInput(info);
       const labels = info.Labels ?? {};
-      if (hidesContainer(labels['homegantry.hidden'])) continue;
       // Optionally exclude self (the homegantry container)
-      if (config.excludeSelf) {
-        if (hidesContainer(labels['homegantry.exclude'])) continue;
-        // Also check if image contains homegantry
-        if (info.Image?.includes('homegantry')) continue;
-      }
+      if (config.excludeSelf && info.Image?.includes('homegantry')) continue;
       // Compose-only filter: skip containers without compose project label
       if (config.composeOnly && !input.compose_project) continue;
-      inputs.push(input);
+      const byLabel =
+        hidesContainer(labels['homegantry.hidden']) ||
+        (config.excludeSelf && hidesContainer(labels['homegantry.exclude']));
+      (byLabel ? hidden : inputs).push(input);
     }
 
     scanned = inputs;
+    leftOut = hidden;
     matchInputCache.clear();
     for (const input of inputs) matchInputCache.set(input.id, input);
     connected = true;
@@ -175,6 +175,8 @@ export async function fullScan(): Promise<void> {
 
 /** Containers of the last scan, in Docker's order (after the self and Compose-only filters). */
 let scanned: MatchInput[] = [];
+/** Containers that a label leaves out: only used to leave out their helpers too. */
+let leftOut: MatchInput[] = [];
 /** Folded helper container id → id of the app card it is shown on. */
 let folded = new Map<string, string>();
 
@@ -199,7 +201,7 @@ function rebuild(): void {
   const separate = settingsStore.get().showHelpersSeparately === true;
   const result = separate
     ? { cards: items.map((i) => i.service), folded: new Map<string, string>() }
-    : foldHelpers(items);
+    : foldHelpers([...items, ...leftOut.map((i) => ({ ...foldItem(i), leftOut: true }))]);
 
   const prev = services;
   const next = new Map<string, Service>();

@@ -11,7 +11,8 @@
  *    infrastructure (databases, caches) or have a helper name (`HELPER_NAMES`) attach to it. With
  *    zero or several apps nothing is folded.
  *
- * A container hidden by an override is never folded, and helpers never nest.
+ * A container hidden by an override is never folded, and helpers never nest. The helpers of a
+ * hidden app are hidden with it (`hiddenOwner`).
  */
 import { findPartOfByImage } from './knowledge-base.js';
 import type { MatchInput } from './matcher.js';
@@ -63,6 +64,8 @@ export interface FoldItem {
   explicit?: string;
   /** Hidden by an override: never folded. */
   hiddenByUser: boolean;
+  /** Left out by a label: it gets no card, but its helpers go with it. */
+  leftOut?: boolean;
 }
 
 function kbId(item: FoldItem): string | undefined {
@@ -161,14 +164,8 @@ function summary(item: FoldItem): HelperSummary {
   };
 }
 
-/**
- * Decide which containers are helpers of which app. Returns the cards (apps carry `helpers`)
- * and, for every folded container, the id of the card it was folded into.
- */
-export function foldHelpers(items: readonly FoldItem[]): {
-  cards: Service[];
-  folded: Map<string, string>;
-} {
+/** Which container belongs to which, by the rules above; not yet flattened. */
+function findLinks(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
   const appOf = new Map<FoldItem, FoldItem>();
   const decided = new Set<FoldItem>();
   const eligible = (i: FoldItem) => !i.hiddenByUser && i.explicit !== 'none';
@@ -211,6 +208,63 @@ export function foldHelpers(items: readonly FoldItem[]): {
       appOf.set(m, apps[0]!);
     }
   }
+  return appOf;
+}
+
+/** The same for the old and the new container of a Compose service that is being recreated. */
+function instanceOf({ input }: FoldItem): string {
+  const { compose_project: project, compose_service: service, labels } = input;
+  if (!project || !service) return input.id;
+  return JSON.stringify([project, service, labels['com.docker.compose.container-number'] ?? '1']);
+}
+
+/**
+ * For every container that belongs to a hidden one, directly or through others: that hidden one.
+ * The links are those that apply when nothing is hidden, so hiding an app does not change what
+ * belongs to it.
+ */
+function hiddenOwners(items: readonly FoldItem[]): Map<FoldItem, FoldItem> {
+  const isHidden = (i: FoldItem) => i.hiddenByUser || i.leftOut === true;
+  const owners = new Map<FoldItem, FoldItem>();
+  if (!items.some(isHidden)) return owners;
+
+  const instances = new Map<string, FoldItem[]>();
+  for (const item of items) {
+    const key = instanceOf(item);
+    instances.set(key, [...(instances.get(key) ?? []), item]);
+  }
+  /** One entry per instance; Compose puts something in front of the name of one of the two. */
+  const entries = new Map<FoldItem, FoldItem[]>();
+  for (const same of instances.values()) {
+    const shortest = same.reduce((a, b) => (b.input.name.length < a.input.name.length ? b : a));
+    entries.set({ ...shortest, hiddenByUser: false }, same);
+  }
+
+  const links = findLinks([...entries.keys()]);
+  for (const [entry, same] of entries) {
+    const seen = new Set([entry]);
+    for (let at = links.get(entry); at && !seen.has(at); at = links.get(at)) {
+      const owner = entries.get(at)!.find(isHidden);
+      if (owner) {
+        for (const item of same) owners.set(item, owner);
+        break;
+      }
+      seen.add(at);
+    }
+  }
+  return owners;
+}
+
+/**
+ * Decide which containers are helpers of which app. Returns the cards (apps carry `helpers`)
+ * and, for every folded container, the id of the card it was folded into.
+ */
+export function foldHelpers(all: readonly FoldItem[]): {
+  cards: Service[];
+  folded: Map<string, string>;
+} {
+  const items = all.filter((i) => !i.leftOut);
+  const appOf = findLinks(items);
 
   // Helpers never nest: attaching to a helper means attaching to its app (one level), and a
   // container that has helpers itself is not folded.
@@ -223,12 +277,30 @@ export function foldHelpers(items: readonly FoldItem[]): {
     if (appOf.has(app)) appOf.delete(helper);
   }
 
+  // The helpers of a hidden app go with it: on its card, or off the dashboard when a label leaves
+  // the app out. First as the editor saw it, then with the containers that a label leaves out.
+  const gone = new Set<FoldItem>();
+  const owners = new Map([...hiddenOwners(all), ...hiddenOwners(items)]);
+  for (const [item, owner] of owners) {
+    if (item.hiddenByUser || item.leftOut) continue;
+    appOf.delete(item);
+    if (owner.leftOut) gone.add(item);
+    else appOf.set(item, owner);
+  }
+  for (const [helper, app] of [...appOf]) {
+    if (gone.has(app)) {
+      appOf.delete(helper);
+      gone.add(helper);
+    } else if (appOf.has(app)) appOf.set(helper, appOf.get(app)!);
+  }
+
   const helpersOf = new Map<FoldItem, FoldItem[]>();
   for (const [helper, app] of appOf) helpersOf.set(app, [...(helpersOf.get(app) ?? []), helper]);
 
   const cards: Service[] = [];
   const folded = new Map<string, string>();
   for (const item of items) {
+    if (gone.has(item)) continue;
     const app = appOf.get(item);
     if (app) {
       folded.set(item.service.id, app.service.id);
